@@ -1,11 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, ViewStyle } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../theme/colors';
-import { radius } from '../../theme/radius';
-import { typography } from '../../theme/typography';
-import { getInitials } from '../../utils/helpers';
+import { StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
+import { getInitials } from '../../utils/helpers';
+import { colors } from '../../theme/colors';
 
 interface AvatarProps {
   uri?: string | null;
@@ -14,90 +12,37 @@ interface AvatarProps {
   style?: ViewStyle;
 }
 
-const sizeMap = {
-  sm: 32,
-  md: 40,
-  lg: 56,
-  xl: 80,
-};
+const sizes = { sm: 32, md: 44, lg: 60, xl: 88 };
 
-export const Avatar: React.FC<AvatarProps> = ({
-  uri,
-  name,
-  size = 'md',
-  style,
-}) => {
-  const sizeValue = sizeMap[size];
-
-  if (uri) {
-    return (
-      <View
-        style={[
-          styles.container,
-          { width: sizeValue, height: sizeValue, borderRadius: sizeValue / 2 },
-          style,
-        ]}
-      >
-        <Image
-          source={{ uri }}
-          style={[
-            styles.image,
-            { width: sizeValue, height: sizeValue, borderRadius: sizeValue / 2 },
-          ]}
-          contentFit="cover"
-        />
-      </View>
-    );
-  }
+export const Avatar: React.FC<AvatarProps> = ({ uri, name, size = 'md', style }) => {
+  const value = sizes[size];
+  const radius = value / 2;
 
   return (
-    <View
-      style={[
-        styles.container,
-        styles.placeholder,
-        {
-          width: sizeValue,
-          height: sizeValue,
-          borderRadius: sizeValue / 2,
-        },
-        style,
-      ]}
-    >
-      <Text
-        style={[
-          styles.initials,
-          size === 'sm' && styles.initialsSm,
-          size === 'xl' && styles.initialsXl,
-        ]}
-      >
-        {getInitials(name)}
-      </Text>
+    <View style={[styles.ring, { width: value + 6, height: value + 6, borderRadius: radius + 3 }, style]}>
+      {uri ? (
+        <Image source={{ uri }} contentFit="cover" style={{ width: value, height: value, borderRadius: radius }} />
+      ) : (
+        <LinearGradient colors={['#EEF2FF', '#F5F3FF', '#ECFEFF']} style={[styles.placeholder, { width: value, height: value, borderRadius: radius }]}>
+          <Text style={[styles.initials, size === 'xl' && styles.initialsXl]}>{getInitials(name)}</Text>
+        </LinearGradient>
+      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    overflow: 'hidden',
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-  },
-  placeholder: {
-    backgroundColor: colors.lavender,
+  ring: {
     alignItems: 'center',
+    backgroundColor: colors.white,
     justifyContent: 'center',
+    shadowColor: '#111827',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    elevation: 3,
   },
-  initials: {
-    ...typography.button,
-    color: colors.primary,
-    fontSize: 14,
-  },
-  initialsSm: {
-    fontSize: 11,
-  },
-  initialsXl: {
-    fontSize: 24,
-  },
+  placeholder: { alignItems: 'center', justifyContent: 'center' },
+  initials: { color: '#3730A3', fontFamily: 'Inter-Bold', fontSize: 15 },
+  initialsXl: { fontSize: 28 },
 });

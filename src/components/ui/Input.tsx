@@ -1,16 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  TextInput,
-  Text,
-  StyleSheet,
-  ViewStyle,
-  TextInputProps,
-} from 'react-native';
+import { StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { colors } from '../../theme/colors';
-import { spacing } from '../../theme/spacing';
-import { radius } from '../../theme/radius';
-import { typography } from '../../theme/typography';
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -20,93 +10,57 @@ interface InputProps extends TextInputProps {
   containerStyle?: ViewStyle;
 }
 
-export const Input: React.FC<InputProps> = ({
-  label,
-  error,
-  leftIcon,
-  rightIcon,
-  containerStyle,
-  style,
-  ...props
-}) => {
-  const [isFocused, setIsFocused] = useState(false);
+export const Input: React.FC<InputProps> = ({ label, error, leftIcon, rightIcon, containerStyle, style, ...props }) => {
+  const [focused, setFocused] = useState(false);
 
   return (
     <View style={[styles.container, containerStyle]}>
-      {label && <Text style={styles.label}>{label}</Text>}
-      <View
-        style={[
-          styles.inputContainer,
-          isFocused && styles.focused,
-          error ? styles.error : null,
-        ]}
-      >
-        {leftIcon && <View style={styles.iconLeft}>{leftIcon}</View>}
+      {label ? <Text style={styles.label}>{label}</Text> : null}
+      <View style={[styles.inputWrap, focused && styles.focused, error && styles.errored]}>
+        {leftIcon ? <View style={styles.leftIcon}>{leftIcon}</View> : null}
         <TextInput
-          style={[
-            styles.input,
-            leftIcon ? styles.inputWithLeftIcon : null,
-            rightIcon ? styles.inputWithRightIcon : null,
-            style,
-          ]}
-          placeholderTextColor={colors.textMuted}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
           {...props}
+          placeholderTextColor="#9CA3AF"
+          onBlur={(event) => {
+            setFocused(false);
+            props.onBlur?.(event);
+          }}
+          onFocus={(event) => {
+            setFocused(true);
+            props.onFocus?.(event);
+          }}
+          style={[styles.input, props.multiline && styles.multiline, style]}
         />
-        {rightIcon && <View style={styles.iconRight}>{rightIcon}</View>}
+        {rightIcon ? <View style={styles.rightIcon}>{rightIcon}</View> : null}
       </View>
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    marginBottom: spacing.base,
-  },
-  label: {
-    ...typography.label,
-    color: colors.textPrimary,
-    marginBottom: spacing.xs,
-  },
-  inputContainer: {
-    flexDirection: 'row',
+  container: { marginBottom: 16 },
+  label: { color: colors.textPrimary, fontFamily: 'Inter-SemiBold', fontSize: 13, marginBottom: 8 },
+  inputWrap: {
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.md,
+    backgroundColor: colors.white,
+    borderColor: '#E5E7EB',
+    borderRadius: 18,
+    borderWidth: 1,
+    flexDirection: 'row',
+    minHeight: 52,
+    paddingHorizontal: 14,
+    shadowColor: '#111827',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.04,
+    shadowRadius: 16,
+    elevation: 1,
   },
-  focused: {
-    borderColor: colors.primary,
-  },
-  error: {
-    borderColor: colors.error,
-  },
-  input: {
-    flex: 1,
-    ...typography.body,
-    color: colors.textPrimary,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-  },
-  inputWithLeftIcon: {
-    paddingLeft: spacing.sm,
-  },
-  inputWithRightIcon: {
-    paddingRight: spacing.sm,
-  },
-  iconLeft: {
-    marginRight: spacing.sm,
-  },
-  iconRight: {
-    marginLeft: spacing.sm,
-  },
-  errorText: {
-    ...typography.caption,
-    color: colors.error,
-    marginTop: spacing.xs,
-  },
+  focused: { borderColor: colors.primary, shadowOpacity: 0.1 },
+  errored: { borderColor: colors.error },
+  input: { color: colors.textPrimary, flex: 1, fontFamily: 'Inter-Regular', fontSize: 15, paddingVertical: 12 },
+  multiline: { minHeight: 108, textAlignVertical: 'top' },
+  leftIcon: { marginRight: 10 },
+  rightIcon: { marginLeft: 10 },
+  error: { color: colors.error, fontFamily: 'Inter-Regular', fontSize: 12, marginTop: 6 },
 });

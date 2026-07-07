@@ -1,22 +1,16 @@
 import React from 'react';
-import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
-  ActivityIndicator,
-  ViewStyle,
-  TextStyle,
-} from 'react-native';
+import { ActivityIndicator, Text, TextStyle, TouchableOpacity, ViewStyle, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../theme/colors';
-import { spacing } from '../../theme/spacing';
-import { radius } from '../../theme/radius';
-import { typography } from '../../theme/typography';
+
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonProps {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
-  size?: 'sm' | 'md' | 'lg';
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   loading?: boolean;
   disabled?: boolean;
   icon?: React.ReactNode;
@@ -30,124 +24,71 @@ export const Button: React.FC<ButtonProps> = ({
   onPress,
   variant = 'primary',
   size = 'md',
-  loading = false,
-  disabled = false,
+  loading,
+  disabled,
   icon,
   style,
   textStyle,
-  fullWidth = false,
+  fullWidth,
 }) => {
-  const isDisabled = disabled || loading;
+  const inactive = Boolean(disabled || loading);
+  const content = loading ? (
+    <ActivityIndicator color={variant === 'primary' || variant === 'danger' ? colors.white : colors.primary} />
+  ) : (
+    <>
+      {icon}
+      <Text style={[styles.text, styles[`${variant}Text`], styles[`${size}Text`], textStyle]} numberOfLines={1}>
+        {title}
+      </Text>
+    </>
+  );
 
-  const buttonStyles = [
-    styles.base,
-    styles[variant],
-    styles[`size_${size}`],
-    fullWidth && styles.fullWidth,
-    isDisabled && styles.disabled,
-    style,
-  ];
-
-  const textStyles = [
-    styles.text,
-    styles[`text_${variant}`],
-    styles[`textSize_${size}`],
-    textStyle,
-  ];
+  if (variant === 'primary') {
+    return (
+      <TouchableOpacity activeOpacity={0.86} disabled={inactive} onPress={onPress} style={[fullWidth && styles.fullWidth, inactive && styles.disabled, style]}>
+        <LinearGradient colors={['#111827', '#4F46E5', '#7C3AED']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.base, styles[size]]}>
+          {content}
+        </LinearGradient>
+      </TouchableOpacity>
+    );
+  }
 
   return (
-    <TouchableOpacity
-      style={buttonStyles}
-      onPress={onPress}
-      disabled={isDisabled}
-      activeOpacity={0.7}
-    >
-      {loading ? (
-        <ActivityIndicator
-          color={variant === 'outline' || variant === 'ghost' ? colors.primary : colors.white}
-          size="small"
-        />
-      ) : (
-        <>
-          {icon}
-          <Text style={textStyles}>{title}</Text>
-        </>
-      )}
+    <TouchableOpacity activeOpacity={0.78} disabled={inactive} onPress={onPress} style={[styles.base, styles[size], styles[variant], fullWidth && styles.fullWidth, inactive && styles.disabled, style]}>
+      {content}
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
   base: {
-    flexDirection: 'row',
     alignItems: 'center',
+    borderRadius: 18,
+    flexDirection: 'row',
+    gap: 8,
     justifyContent: 'center',
-    borderRadius: radius.md,
-    gap: spacing.sm,
+    shadowColor: '#111827',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 4,
   },
-  primary: {
-    backgroundColor: colors.primary,
-  },
-  secondary: {
-    backgroundColor: colors.lavender,
-  },
-  outline: {
-    backgroundColor: 'transparent',
-    borderWidth: 1.5,
-    borderColor: colors.border,
-  },
-  ghost: {
-    backgroundColor: 'transparent',
-  },
-  danger: {
-    backgroundColor: colors.error,
-  },
-  size_sm: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    minHeight: 36,
-  },
-  size_md: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.base,
-    minHeight: 48,
-  },
-  size_lg: {
-    paddingVertical: spacing.base,
-    paddingHorizontal: spacing.lg,
-    minHeight: 56,
-  },
-  fullWidth: {
-    width: '100%',
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  text: {
-    ...typography.button,
-  },
-  text_primary: {
-    color: colors.white,
-  },
-  text_secondary: {
-    color: colors.primary,
-  },
-  text_outline: {
-    color: colors.textPrimary,
-  },
-  text_ghost: {
-    color: colors.primary,
-  },
-  text_danger: {
-    color: colors.white,
-  },
-  textSize_sm: {
-    fontSize: 12,
-  },
-  textSize_md: {
-    fontSize: 14,
-  },
-  textSize_lg: {
-    fontSize: 16,
-  },
+  sm: { minHeight: 38, paddingHorizontal: 14, paddingVertical: 8 },
+  md: { minHeight: 48, paddingHorizontal: 18, paddingVertical: 12 },
+  lg: { minHeight: 56, paddingHorizontal: 22, paddingVertical: 15 },
+  secondary: { backgroundColor: '#EEF2FF' },
+  outline: { backgroundColor: colors.white, borderColor: '#E5E7EB', borderWidth: 1 },
+  ghost: { backgroundColor: 'transparent', elevation: 0, shadowOpacity: 0 },
+  danger: { backgroundColor: colors.error },
+  fullWidth: { width: '100%' },
+  disabled: { opacity: 0.48 },
+  text: { fontFamily: 'Inter-SemiBold', fontSize: 14, color: colors.white },
+  primaryText: { color: colors.white },
+  secondaryText: { color: '#3730A3' },
+  outlineText: { color: colors.textPrimary },
+  ghostText: { color: colors.primary },
+  dangerText: { color: colors.white },
+  smText: { fontSize: 12 },
+  mdText: { fontSize: 14 },
+  lgText: { fontSize: 16 },
 });

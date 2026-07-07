@@ -1,42 +1,56 @@
 import React from 'react';
-import { View, StyleSheet, ViewStyle } from 'react-native';
+import { StyleSheet, View, ViewStyle } from 'react-native';
+import { BlurView } from 'expo-blur';
 import { colors } from '../../theme/colors';
-import { radius } from '../../theme/radius';
-import { spacing } from '../../theme/spacing';
-import { shadows } from '../../theme/shadows';
 
 interface CardProps {
   children: React.ReactNode;
   style?: ViewStyle;
-  variant?: 'default' | 'elevated' | 'outlined';
+  variant?: 'default' | 'elevated' | 'outlined' | 'glass';
 }
 
-export const Card: React.FC<CardProps> = ({
-  children,
-  style,
-  variant = 'default',
-}) => {
-  return (
-    <View style={[styles.base, styles[variant], style]}>
-      {children}
-    </View>
-  );
+export const Card: React.FC<CardProps> = ({ children, style, variant = 'default' }) => {
+  if (variant === 'glass') {
+    return (
+      <BlurView intensity={28} tint="light" style={[styles.base, styles.glass, style]}>
+        {children}
+      </BlurView>
+    );
+  }
+
+  return <View style={[styles.base, styles[variant], style]}>{children}</View>;
 };
 
 const styles = StyleSheet.create({
   base: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.base,
+    backgroundColor: colors.white,
+    borderRadius: 24,
+    padding: 18,
   },
   default: {
-    ...shadows.sm,
+    borderColor: 'rgba(17, 24, 39, 0.06)',
+    borderWidth: 1,
+    shadowColor: '#111827',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 3,
   },
   elevated: {
-    ...shadows.lg,
+    shadowColor: '#111827',
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.14,
+    shadowRadius: 30,
+    elevation: 8,
   },
   outlined: {
-    borderWidth: 1,
     borderColor: colors.border,
+    borderWidth: 1,
+  },
+  glass: {
+    backgroundColor: 'rgba(255,255,255,0.72)',
+    borderColor: 'rgba(255,255,255,0.72)',
+    borderWidth: 1,
+    overflow: 'hidden',
   },
 });

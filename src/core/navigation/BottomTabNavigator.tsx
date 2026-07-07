@@ -14,7 +14,7 @@ export type BottomTabParamList = {
   Home: undefined;
   Cards: undefined;
   Create: undefined;
-  Leads: undefined;
+  Analytics: undefined;
   Profile: undefined;
 };
 
@@ -71,7 +71,7 @@ export const BottomTabNavigator: React.FC = () => {
         }}
       />
       <Tab.Screen
-        name="Leads"
+        name="Analytics"
         component={AnalyticsScreen}
         options={{
           tabBarIcon: ({ color, size }) => (

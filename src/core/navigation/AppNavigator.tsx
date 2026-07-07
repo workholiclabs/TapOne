@@ -4,7 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuthStore } from '../../store/authStore';
 import { AuthStack } from './AuthStack';
 import { MainStack } from './MainStack';
-import { BottomTabNavigator } from './BottomTabNavigator';
+import { EditCardScreen } from "../../features/cards/screens/EditCardScreen";
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -23,7 +23,10 @@ export const AppNavigator: React.FC = () => {
         {!isAuthenticated ? (
           <Stack.Screen name="Auth" component={AuthStack} />
         ) : (
-          <Stack.Screen name="Main" component={BottomTabNavigator} />
+          <Stack.Screen
+  name="Main"
+  component={MainStack}
+/>
         )}
       </Stack.Navigator>
     </NavigationContainer>
