@@ -24,7 +24,7 @@ export const EditCardScreen: React.FC<EditCardScreenProps> = ({
 }) => {
 const [activeTab, setActiveTab] = useState<
   "info" | "design" | "links" | "social" | "more"
->("info");
+>("design");
   return (
 
     <SafeAreaView style={styles.container}>
@@ -137,6 +137,7 @@ const [activeTab, setActiveTab] = useState<
   </TouchableOpacity>
 
 </View>
+
 {/* ================= PROFILE ================= */}
 
 <View style={styles.profileSection}>
