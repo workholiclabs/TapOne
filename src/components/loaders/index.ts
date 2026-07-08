@@ -1,2 +1,2 @@
-export { PageLoader } from './PageLoader';
-export { SkeletonLoader } from './SkeletonLoader';
+export { PageLoader } from "./PageLoader";
+export { SkeletonLoader } from "./SkeletonLoader";

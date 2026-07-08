@@ -1,41 +1,64 @@
-// Firebase configuration removed - using mock services
-// To enable Firebase, uncomment the code below and add your config:
-
-/*
-import { initializeApp } from 'firebase/app';
-import { initializeAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
-import { getAnalytics } from 'firebase/analytics';
-
 const firebaseConfig = {
-  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || '',
-  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || '',
-  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || '',
-  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || '',
-  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '',
-  measurementId: process.env.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID || '',
+  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
+  measurementId: process.env.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-const app = initializeApp(firebaseConfig);
-export const auth = initializeAuth(app);
-export const db = getFirestore(app);
-export const storage = getStorage(app);
+const isConfigured =
+  !!firebaseConfig.apiKey &&
+  !!firebaseConfig.authDomain &&
+  !!firebaseConfig.projectId;
 
-let analytics: ReturnType<typeof getAnalytics> | null = null;
-if (typeof window !== 'undefined') {
+let app: any = null;
+let auth: any = null;
+let db: any = null;
+let storage: any = null;
+
+async function initializeFirebase(): Promise<boolean> {
+  if (!isConfigured) return false;
+  if (app) return true;
+
   try {
-    analytics = getAnalytics(app);
-  } catch {}
+    const { initializeApp } = await import('firebase/app');
+    const { getAuth } = await import('firebase/auth');
+    const { getFirestore } = await import('firebase/firestore');
+    const { getStorage } = await import('firebase/storage');
+
+    app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getFirestore(app);
+    storage = getStorage(app);
+
+    return true;
+  } catch (error) {
+    console.warn('[Firebase] Initialization failed:', error);
+    app = null;
+    auth = null;
+    db = null;
+    storage = null;
+    return false;
+  }
 }
 
-export { app, analytics };
-*/
+let initPromise: Promise<boolean> | null = null;
 
-// Mock exports for when Firebase is disabled
-export const auth = null as any;
-export const db = null as any;
-export const storage = null as any;
-export const analytics = null as any;
-export const app = null as any;
+export function getFirebaseEnabled(): boolean {
+  return !!app;
+}
+
+export async function ensureFirebase(): Promise<boolean> {
+  if (app) return true;
+  if (!isConfigured) return false;
+  if (!initPromise) {
+    initPromise = initializeFirebase();
+  }
+  return initPromise;
+}
+
+export const isFirebaseEnabled = isConfigured;
+
+export { app, auth, db, storage, firebaseConfig };

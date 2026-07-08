@@ -43,3 +43,41 @@ export const isEmpty = (value: unknown): boolean => {
   if (typeof value === 'object') return Object.keys(value).length === 0;
   return false;
 };
+
+export const debounce = <T extends (...args: any[]) => any>(fn: T, delay: number) => {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  return (...args: Parameters<T>): void => {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => fn(...args), delay);
+  };
+};
+
+export const throttle = <T extends (...args: any[]) => any>(fn: T, limit: number) => {
+  let inThrottle = false;
+  return (...args: Parameters<T>): void => {
+    if (!inThrottle) {
+      fn(...args);
+      inThrottle = true;
+      setTimeout(() => (inThrottle = false), limit);
+    }
+  };
+};
+
+export const deepClone = <T>(obj: T): T => JSON.parse(JSON.stringify(obj));
+
+export const groupBy = <T>(arr: T[], key: keyof T): Record<string, T[]> =>
+  arr.reduce((acc, item) => {
+    const groupKey = String(item[key]);
+    if (!acc[groupKey]) acc[groupKey] = [];
+    acc[groupKey].push(item);
+    return acc;
+  }, {} as Record<string, T[]>);
+
+export const sortBy = <T>(arr: T[], key: keyof T, direction: 'asc' | 'desc' = 'asc'): T[] =>
+  [...arr].sort((a, b) => {
+    const valA = a[key];
+    const valB = b[key];
+    if (valA < valB) return direction === 'asc' ? -1 : 1;
+    if (valA > valB) return direction === 'asc' ? 1 : -1;
+    return 0;
+  });

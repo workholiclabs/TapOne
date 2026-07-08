@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -11,158 +11,133 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../../theme/colors';
-import { typography } from '../../../theme/typography';
+import { templates } from '../../../data/templates';
+import { templateCategories } from '../../../constants/cardTemplates';
+import { CardTemplate } from '../../../types/card';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CARD_WIDTH = (SCREEN_WIDTH - 60) / 2;
+const CARD_WIDTH = (SCREEN_WIDTH - 52) / 2;
 
 interface TemplatesScreenProps {
   navigation: any;
 }
 
-interface Template {
-  id: string;
-  name: string;
-  category: string;
-  gradientColors: [string, string, ...string[]];
-  isPremium: boolean;
-}
-
-const templates: Template[] = [
-  {
-    id: 'purple-haze',
-    name: 'Purple Haze',
-    category: 'Popular',
-    gradientColors: ['#7C3AED', '#A78BFA', '#C4B5FD'],
-    isPremium: false,
-  },
-  {
-    id: 'gradient-bliss',
-    name: 'Gradient Bliss',
-    category: 'Popular',
-    gradientColors: ['#EC4899', '#F472B6', '#FBCFE8'],
-    isPremium: false,
-  },
-  {
-    id: 'oceanic-dream',
-    name: 'Oceanic Dream',
-    category: 'Popular',
-    gradientColors: ['#0EA5E9', '#38BDF8', '#BAE6FD'],
-    isPremium: true,
-  },
-  {
-    id: 'minimalist-white',
-    name: 'Minimalist White',
-    category: 'Minimal',
-    gradientColors: ['#F9FAFB', '#E5E7EB', '#D1D5DB'],
-    isPremium: false,
-  },
-  {
-    id: 'lavender-soft',
-    name: 'Lavender Soft',
-    category: 'Trending',
-    gradientColors: ['#8B5CF6', '#A78BFA', '#DDD6FE'],
-    isPremium: false,
-  },
-];
+const templateGradients: Record<string, [string, string]> = {
+  modern: ['#632CCE', '#966EE0'],
+  minimal: ['#1A1A1A', '#555555'],
+  bold: ['#EF4444', '#F87171'],
+  creative: ['#8B5CF6', '#C4B5FD'],
+  professional: ['#2563EB', '#60A5FA'],
+  gradient: ['#632CCE', '#A78BFA'],
+};
 
 export const TemplatesScreen: React.FC<TemplatesScreenProps> = ({ navigation }) => {
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
 
-  const categories = ['All', 'Popular', 'Minimal', 'Trending', 'Premium'];
+  const filteredTemplates = useMemo(() => {
+    if (selectedCategory === 'all') return templates;
+    return templates.filter((t) => t.category === selectedCategory);
+  }, [selectedCategory]);
 
-  const filteredTemplates =
-    selectedCategory === 'All'
-      ? templates
-      : templates.filter((t) => t.category === selectedCategory);
+  const getGradient = (template: CardTemplate): [string, string] => {
+    return templateGradients[template.id] || [template.theme.primaryColor, colors.primaryLight];
+  };
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Design</Text>
-        <TouchableOpacity style={styles.saveButton}>
-          <Text style={styles.saveText}>Save</Text>
-        </TouchableOpacity>
-      </View>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+            <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Templates</Text>
+          <View style={{ width: 44 }} />
+        </View>
 
-      <View style={styles.categoryContainer}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoryScroll}
+          contentContainerStyle={styles.categoriesScroll}
+          style={styles.categoriesContainer}
         >
-          {categories.map((category) => (
+          {templateCategories.map((cat) => (
             <TouchableOpacity
-              key={category}
-              style={[
-                styles.categoryButton,
-                selectedCategory === category && styles.categoryButtonActive,
-              ]}
-              onPress={() => setSelectedCategory(category)}
+              key={cat.id}
+              style={[styles.categoryPill, selectedCategory === cat.id && styles.categoryPillActive]}
+              onPress={() => setSelectedCategory(cat.id)}
             >
               <Text
-                style={[
-                  styles.categoryText,
-                  selectedCategory === category && styles.categoryTextActive,
-                ]}
+                style={[styles.categoryText, selectedCategory === cat.id && styles.categoryTextActive]}
               >
-                {category}
+                {cat.label}
               </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
-      </View>
 
-      <ScrollView
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      >
         <View style={styles.templateGrid}>
           {filteredTemplates.map((template) => (
             <TouchableOpacity
               key={template.id}
-              style={styles.templateCard}
+              style={[styles.templateItem, selectedTemplate === template.id && styles.templateItemSelected]}
               activeOpacity={0.8}
-              onPress={() => navigation.navigate('EditCard', { templateId: template.id })}
+              onPress={() => setSelectedTemplate(template.id)}
             >
               <LinearGradient
-                colors={template.gradientColors}
+                colors={getGradient(template)}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={styles.templatePreview}
+                style={styles.templateCard}
               >
-                <View style={styles.templateOverlay}>
-                  <View style={styles.miniCard}>
-                    <View style={styles.miniAvatar} />
-                    <View style={styles.miniLines}>
-                      <View style={styles.miniLine} />
-                      <View style={[styles.miniLine, { width: '60%' }]} />
+                <View style={styles.templateTop}>
+                  <View style={styles.templateAvatar}>
+                    <Ionicons name="person" size={24} color={colors.white} />
+                  </View>
+                  {template.isPremium && (
+                    <View style={styles.premiumBadge}>
+                      <Ionicons name="diamond" size={12} color="#FBBF24" />
+                      <Text style={styles.premiumText}>Premium</Text>
+                    </View>
+                  )}
+                  {!template.isPremium && (
+                    <View style={styles.freeBadge}>
+                      <Text style={styles.freeText}>Free</Text>
+                    </View>
+                  )}
+                </View>
+                <View style={styles.templateBottom}>
+                  <Text style={styles.templateName}>{template.name}</Text>
+                  <Text style={styles.templateDesc} numberOfLines={2}>
+                    {template.description}
+                  </Text>
+                </View>
+                {selectedTemplate === template.id && (
+                  <View style={styles.checkOverlay}>
+                    <View style={styles.checkCircle}>
+                      <Ionicons name="checkmark" size={16} color={colors.white} />
                     </View>
                   </View>
-                </View>
-              </LinearGradient>
-              <View style={styles.templateInfo}>
-                <Text style={styles.templateName}>{template.name}</Text>
-                {template.isPremium && (
-                  <View style={styles.premiumBadge}>
-                    <Ionicons name="diamond-outline" size={10} color={colors.primary} />
-                    <Text style={styles.premiumText}>Premium</Text>
-                  </View>
                 )}
-              </View>
+              </LinearGradient>
             </TouchableOpacity>
           ))}
         </View>
 
-        <TouchableOpacity style={styles.viewMoreButton}>
-          <Text style={styles.viewMoreText}>View More Templates</Text>
-          <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+        <TouchableOpacity
+          style={[styles.applyButton, !selectedTemplate && styles.applyButtonDisabled]}
+          disabled={!selectedTemplate}
+          activeOpacity={selectedTemplate ? 0.8 : 1}
+        >
+          <LinearGradient
+            colors={selectedTemplate ? ['#632CCE', '#7B42F6'] : [colors.border, colors.border]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.applyGradient}
+          >
+            <Ionicons name="color-wand-outline" size={20} color={colors.white} />
+            <Text style={styles.applyText}>Apply Template</Text>
+          </LinearGradient>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -174,53 +149,48 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 100,
+  },
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    alignItems: 'center',
+    paddingTop: 8,
+    marginBottom: 20,
   },
   backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.lavender,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   headerTitle: {
     fontFamily: 'Poppins-SemiBold',
     fontSize: 18,
     color: colors.textPrimary,
   },
-  saveButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+  categoriesContainer: {
+    marginBottom: 20,
   },
-  saveText: {
-    fontFamily: 'Inter-Medium',
-    fontSize: 14,
-    color: colors.primary,
-  },
-  categoryContainer: {
-    paddingVertical: 12,
-  },
-  categoryScroll: {
-    paddingHorizontal: 20,
+  categoriesScroll: {
     gap: 8,
+    paddingRight: 20,
   },
-  categoryButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+  categoryPill: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
     borderRadius: 20,
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  categoryButtonActive: {
+  categoryPillActive: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
@@ -232,93 +202,112 @@ const styles = StyleSheet.create({
   categoryTextActive: {
     color: colors.white,
   },
-  listContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 100,
-  },
   templateGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 12,
+    marginBottom: 28,
+  },
+  templateItem: {
+    width: CARD_WIDTH,
+    borderRadius: 18,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  templateItemSelected: {
+    borderColor: colors.primary,
   },
   templateCard: {
-    width: CARD_WIDTH,
-    backgroundColor: colors.white,
-    borderRadius: 12,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
+    padding: 16,
+    minHeight: 160,
+    justifyContent: 'space-between',
   },
-  templatePreview: {
-    height: 140,
+  templateTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  templateAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.25)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  templateOverlay: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  miniCard: {
-    width: 80,
-    height: 50,
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    borderRadius: 8,
-    padding: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  miniAvatar: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: 'rgba(0,0,0,0.1)',
-    marginBottom: 6,
-  },
-  miniLines: {
-    gap: 3,
-  },
-  miniLine: {
-    width: '100%',
-    height: 3,
-    borderRadius: 1.5,
-    backgroundColor: 'rgba(0,0,0,0.08)',
-  },
-  templateInfo: {
-    padding: 12,
-  },
-  templateName: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 13,
-    color: colors.textPrimary,
-    marginBottom: 2,
   },
   premiumBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    gap: 4,
   },
   premiumText: {
-    fontFamily: 'Inter-Medium',
+    fontFamily: 'Inter-SemiBold',
     fontSize: 10,
-    color: colors.primary,
+    color: '#FBBF24',
   },
-  viewMoreButton: {
+  freeBadge: {
+    backgroundColor: 'rgba(34,197,94,0.8)',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  freeText: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 10,
+    color: colors.white,
+  },
+  templateBottom: {
+    marginTop: 12,
+  },
+  templateName: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 15,
+    color: colors.white,
+    marginBottom: 4,
+  },
+  templateDesc: {
+    fontFamily: 'Inter-Regular',
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.8)',
+    lineHeight: 16,
+  },
+  checkOverlay: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+  },
+  checkCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.white,
+  },
+  applyButton: {
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  applyButtonDisabled: {
+    opacity: 0.6,
+  },
+  applyGradient: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 20,
-    paddingVertical: 12,
-    gap: 4,
+    paddingVertical: 18,
+    gap: 10,
   },
-  viewMoreText: {
+  applyText: {
     fontFamily: 'Inter-SemiBold',
-    fontSize: 14,
-    color: colors.primary,
+    fontSize: 16,
+    color: colors.white,
   },
 });

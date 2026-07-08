@@ -1,21 +1,19 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../theme/colors';
-import { spacing } from '../../theme/spacing';
-import { typography } from '../../theme/typography';
-import { Button } from './Button';
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { colors, spacing, typography } from "../../theme";
+import { AppButton } from "./AppButton";
 
 interface EmptyStateProps {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon?: keyof typeof Ionicons.glyphMap;
   title: string;
-  description: string;
+  description?: string;
   actionLabel?: string;
   onAction?: () => void;
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  icon,
+  icon = "folder-open-outline",
   title,
   description,
   actionLabel,
@@ -24,12 +22,24 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.iconContainer}>
-        <Ionicons name={icon} size={48} color={colors.textMuted} />
+        <Ionicons name={icon} size={64} color={colors.textMuted} />
       </View>
+
       <Text style={styles.title}>{title}</Text>
-      <Text style={styles.description}>{description}</Text>
+
+      {description && (
+        <Text style={styles.description}>{description}</Text>
+      )}
+
       {actionLabel && onAction && (
-        <Button title={actionLabel} onPress={onAction} variant="primary" />
+        <View style={styles.buttonContainer}>
+          <AppButton
+            title={actionLabel}
+            onPress={onAction}
+            variant="primary"
+            size="md"
+          />
+        </View>
       )}
     </View>
   );
@@ -38,29 +48,29 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: spacing.xxxl,
     paddingVertical: spacing.section,
   },
   iconContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: colors.lavender,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.base,
+    marginBottom: spacing.xl,
   },
   title: {
-    ...typography.h3,
-    textAlign: 'center',
+    ...typography.title,
+    color: colors.textPrimary,
+    textAlign: "center",
     marginBottom: spacing.sm,
   },
   description: {
     ...typography.body,
     color: colors.textSecondary,
-    textAlign: 'center',
-    marginBottom: spacing.xl,
+    textAlign: "center",
+    lineHeight: 24,
+  },
+  buttonContainer: {
+    marginTop: spacing.xxl,
+    width: "100%",
+    maxWidth: 240,
   },
 });

@@ -46,7 +46,7 @@ export const Button: React.FC<ButtonProps> = ({
   if (variant === 'primary') {
     return (
       <TouchableOpacity activeOpacity={0.86} disabled={inactive} onPress={onPress} style={[fullWidth && styles.fullWidth, inactive && styles.disabled, style]}>
-        <LinearGradient colors={['#111827', '#4F46E5', '#7C3AED']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.base, styles[size]]}>
+        <LinearGradient colors={['#632CCE', '#7B42F6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.base, styles[size]]}>
           {content}
         </LinearGradient>
       </TouchableOpacity>

@@ -10,36 +10,65 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../../theme/colors';
-import { typography } from '../../../theme/typography';
 import { useAuth } from '../../../core/hooks/useAuth';
-import { useUIStore } from '../../../store/uiStore';
+import { firebaseAuth } from '../../../services/firebase/auth';
+import { useResponsive } from '../../../core/hooks/useResponsive';
+import { AppInput } from '../../../components/ui/AppInput';
+import { AppButton } from '../../../components/ui/AppButton';
+import { loginSchema } from '../../../utils/validators';
 
 interface LoginScreenProps {
   navigation: any;
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
+  const { fontScale, scale } = useResponsive();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const { signIn } = useAuth();
-  const { showToast } = useUIStore();
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  const validateForm = (): boolean => {
+    const result = loginSchema.safeParse({ email, password });
+    if (!result.success) {
+      const fieldErrors: { email?: string; password?: string } = {};
+      result.error.issues.forEach((issue) => {
+        const field = issue.path[0] as string;
+        if (field === 'email') fieldErrors.email = issue.message;
+        if (field === 'password') fieldErrors.password = issue.message;
+      });
+      setErrors(fieldErrors);
+      return false;
+    }
+    setErrors({});
+    return true;
+  };
 
   const handleLogin = async () => {
-    if (!email || !password) {
-      showToast('Please fill in all fields', 'error');
-      return;
-    }
+    if (!validateForm()) return;
     setLoading(true);
     try {
       await signIn(email, password);
-      showToast('Welcome back!', 'success');
     } catch (error: any) {
-      showToast(error.message || 'Login failed', 'error');
+      setErrors({ email: error.message || 'Login failed' });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setGoogleLoading(true);
+    try {
+      await firebaseAuth.signInWithGoogle();
+    } catch (error: any) {
+      setErrors({ email: error.message || 'Google sign-in failed' });
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -52,79 +81,94 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
           <TouchableOpacity
-            style={styles.backButton}
+            style={[styles.backButton, { width: scale(40), height: scale(40), borderRadius: scale(20) }]}
             onPress={() => navigation.goBack()}
+            activeOpacity={0.7}
           >
-            <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
+            <Ionicons name="arrow-back" size={scale(22)} color={colors.textPrimary} />
           </TouchableOpacity>
 
           <View style={styles.header}>
-            <Text style={styles.title}>Welcome Back</Text>
-            <Text style={styles.subtitle}>Sign in to continue to TapOne</Text>
+            <Text style={[styles.title, { fontSize: fontScale(28) }]}>Welcome Back</Text>
+            <Text style={[styles.subtitle, { fontSize: fontScale(15) }]}>
+              Sign in to continue
+            </Text>
           </View>
 
           <View style={styles.form}>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Email</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="mail-outline" size={18} color={colors.textMuted} />
-                <TouchableOpacity style={styles.input}>
-                  <Text style={[styles.inputText, !email && styles.placeholder]}>
-                    {email || 'Enter your email'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
+            <AppInput
+              label="Email"
+              placeholder="Enter your email"
+              leftIcon="mail-outline"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              value={email}
+              onChangeText={(text) => {
+                setEmail(text);
+                if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+              }}
+              error={errors.email}
+            />
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Password</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="lock-closed-outline" size={18} color={colors.textMuted} />
-                <TouchableOpacity style={styles.input}>
-                  <Text style={[styles.inputText, !password && styles.placeholder]}>
-                    {password || 'Enter your password'}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                  <Ionicons
-                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                    size={18}
-                    color={colors.textMuted}
-                  />
-                </TouchableOpacity>
-              </View>
-            </View>
+            <AppInput
+              label="Password"
+              placeholder="Enter your password"
+              leftIcon="lock-closed-outline"
+              secureTextEntry={!showPassword}
+              rightIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
+              onRightIconPress={() => setShowPassword(!showPassword)}
+              value={password}
+              onChangeText={(text) => {
+                setPassword(text);
+                if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
+              }}
+              error={errors.password}
+            />
 
-            <TouchableOpacity style={styles.forgotPassword}>
+            <TouchableOpacity
+              style={styles.forgotPassword}
+              onPress={() => navigation.navigate('ForgotPassword')}
+              activeOpacity={0.7}
+            >
               <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.loginButton}
+            <AppButton
+              title="Sign In"
               onPress={handleLogin}
-              disabled={loading}
-            >
-              <Text style={styles.loginButtonText}>Sign In</Text>
-            </TouchableOpacity>
+              loading={loading}
+              fullWidth
+            />
           </View>
 
           <View style={styles.divider}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or</Text>
+            <Text style={styles.dividerText}>or continue with</Text>
             <View style={styles.dividerLine} />
           </View>
 
-          <TouchableOpacity style={styles.socialButton}>
+          <TouchableOpacity
+            style={styles.socialButton}
+            onPress={handleGoogleLogin}
+            activeOpacity={0.7}
+            disabled={googleLoading}
+          >
             <Ionicons name="logo-google" size={20} color={colors.textPrimary} />
-            <Text style={styles.socialButtonText}>Continue with Google</Text>
+            <Text style={styles.socialButtonText}>
+              {googleLoading ? 'Signing in...' : 'Continue with Google'}
+            </Text>
           </TouchableOpacity>
 
           <View style={styles.footer}>
-            <Text style={styles.footerText}>Don't have an account? </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-              <Text style={styles.footerLink}>Sign Up</Text>
+            <Text style={[styles.footerText, { fontSize: fontScale(14) }]}>
+              Don't have an account?{' '}
+            </Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Register')} activeOpacity={0.7}>
+              <Text style={[styles.footerLink, { fontSize: fontScale(14) }]}>Sign Up</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -173,57 +217,15 @@ const styles = StyleSheet.create({
   form: {
     marginBottom: 24,
   },
-  inputGroup: {
-    marginBottom: 16,
-  },
-  label: {
-    fontFamily: 'Inter-Medium',
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginBottom: 8,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.white,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: 10,
-  },
-  input: {
-    flex: 1,
-  },
-  inputText: {
-    fontFamily: 'Inter-Regular',
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  placeholder: {
-    color: colors.textMuted,
-  },
   forgotPassword: {
     alignSelf: 'flex-end',
     marginBottom: 24,
+    marginTop: -8,
   },
   forgotPasswordText: {
     fontFamily: 'Inter-Medium',
     fontSize: 13,
     color: colors.primary,
-  },
-  loginButton: {
-    backgroundColor: colors.primary,
-    height: 52,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loginButtonText: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 16,
-    color: colors.white,
   },
   divider: {
     flexDirection: 'row',
@@ -245,10 +247,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     height: 52,
-    borderRadius: 10,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderWidth: 1.5,
     borderColor: colors.border,
     gap: 10,
     marginBottom: 24,

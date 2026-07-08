@@ -1,124 +1,114 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors } from '../../theme/colors';
+
 import { HomeScreen } from '../../features/home/screens/HomeScreen';
 import { MyCardsScreen } from '../../features/cards/screens/MyCardsScreen';
 import { AnalyticsScreen } from '../../features/analytics/screens/AnalyticsScreen';
+import { LeadsScreen } from '../../features/leads/screens/LeadsScreen';
 import { ProfileScreen } from '../../features/profile/screens/ProfileScreen';
-import { colors } from '../../theme/colors';
 
-export type BottomTabParamList = {
-  Home: undefined;
-  Cards: undefined;
-  Create: undefined;
-  Analytics: undefined;
-  Profile: undefined;
-};
+const Tab = createBottomTabNavigator();
 
-const Tab = createBottomTabNavigator<BottomTabParamList>();
+const tabConfig = [
+  { name: 'Home', icon: 'home', component: HomeScreen },
+  { name: 'Cards', icon: 'card', component: MyCardsScreen },
+  { name: 'Create', icon: 'add', component: HomeScreen, isCreate: true },
+  { name: 'Leads', icon: 'stats-chart', component: LeadsScreen },
+  { name: 'Profile', icon: 'person', component: ProfileScreen },
+];
 
 export const BottomTabNavigator: React.FC = () => {
-  const insets = useSafeAreaInsets();
-
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarStyle: {
-          backgroundColor: colors.white,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 85 + insets.bottom : 65,
-          paddingBottom: Platform.OS === 'ios' ? insets.bottom + 4 : 8,
-          paddingTop: 8,
-        },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: {
-          fontFamily: 'Inter-Medium',
-          fontSize: 10,
-          marginTop: 2,
-        },
+        tabBarShowLabel: false,
+        tabBarStyle: styles.tabBar,
       }}
     >
-      <Tab.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Cards"
-        component={MyCardsScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="card" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Create"
-        component={View}
-        options={{
-          tabBarIcon: () => null,
-          tabBarButton: () => <CreateButton />,
-        }}
-      />
-      <Tab.Screen
-        name="Analytics"
-        component={AnalyticsScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="bar-chart" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person" size={size} color={color} />
-          ),
-        }}
-      />
+      {tabConfig.map((tab) => (
+        <Tab.Screen
+          key={tab.name}
+          name={tab.name}
+          component={tab.component}
+          options={{
+            tabBarIcon: ({ focused }) => {
+              if (tab.isCreate) {
+                return (
+                  <LinearGradient
+                    colors={['#632CCE', '#966EE0']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.createButton}
+                  >
+                    <Ionicons name="add" size={28} color={colors.white} />
+                  </LinearGradient>
+                );
+              }
+
+              return (
+                <View style={styles.iconContainer}>
+                  <Ionicons
+                    name={tab.icon as any}
+                    size={24}
+                    color={focused ? colors.primary : colors.textMuted}
+                  />
+                  {focused && <View style={styles.activeIndicator} />}
+                </View>
+              );
+            },
+          }}
+        />
+      ))}
     </Tab.Navigator>
   );
 };
 
-const CreateButton: React.FC = () => {
-  const navigation = useNavigation<any>();
-
-  return (
-    <TouchableOpacity
-      style={styles.createButton}
-      onPress={() => navigation.navigate('EditCard', {})}
-      activeOpacity={0.8}
-    >
-      <Ionicons name="add" size={28} color={colors.white} />
-    </TouchableOpacity>
-  );
-};
-
 const styles = StyleSheet.create({
-  createButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.primary,
+  tabBar: {
+    position: 'absolute',
+    bottom: 16,
+    left: 16,
+    right: 16,
+    height: 72,
+    borderRadius: 24,
+    backgroundColor: colors.white,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 10,
+    borderTopWidth: 0,
+    paddingHorizontal: 8,
+  },
+  iconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Platform.OS === 'ios' ? 20 : 24,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 4 },
+    width: 48,
+    height: 48,
+  },
+  activeIndicator: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.primary,
+    marginTop: 4,
+  },
+  createButton: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -32,
+    shadowColor: '#632CCE',
+    shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowRadius: 12,
+    elevation: 10,
   },
 });

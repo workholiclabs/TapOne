@@ -1,26 +1,44 @@
 {
   "expo": {
     "name": "TapOne",
-    "slug": "tapone",
+    "slug": "tapone-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
     "icon": "./assets/icon.png",
-
+    "userInterfaceStyle": "light",
+    "scheme": "tapone",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#632CCE"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tapone.app",
+      "infoPlist": {
+        "CFBundleDisplayName": "TapOne"
+      }
+    },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png",
-        "backgroundColor": "#FDFCFD"
-      }
+        "backgroundColor": "#632CCE"
+      },
+      "package": "com.tapone.app"
     },
-
     "web": {
       "favicon": "./assets/favicon.png"
     },
-
     "plugins": [
+      "expo-status-bar",
+      "expo-splash-screen",
       "expo-font",
-      "expo-image",
-      "expo-splash-screen"
-    ]
+      "expo-web-browser"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "your-project-id"
+      }
+    }
   }
 }

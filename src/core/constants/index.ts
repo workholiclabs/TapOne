@@ -22,10 +22,12 @@ export const ROUTES = {
   CARDS: 'Cards',
   CREATE: 'Create',
   LEADS: 'Leads',
+  LEAD_DETAIL: 'LeadDetail',
   PROFILE: 'Profile',
   EDIT_CARD: 'EditCard',
   SHARE_CARD: 'ShareCard',
   SETTINGS: 'Settings',
+  NOTIFICATIONS: 'Notifications',
   TEMPLATES: 'Templates',
 } as const;
 
@@ -47,6 +49,7 @@ export const FIRESTORE_COLLECTIONS = {
   CARD_LINKS: 'card_links',
   SUBSCRIPTIONS: 'subscriptions',
   ORDERS: 'orders',
+  LEADS: 'leads',
   NOTIFICATIONS: 'notifications',
   ANALYTICS: 'analytics',
   TEMPLATES: 'templates',

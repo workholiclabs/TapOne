@@ -1,16 +1,16 @@
-import React from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
-import { colors } from '../../theme/colors';
-import { spacing } from '../../theme/spacing';
+import React from "react";
+import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
+import { colors, spacing, typography } from "../../theme";
 
 interface PageLoaderProps {
-  size?: 'small' | 'large';
+  message?: string;
 }
 
-export const PageLoader: React.FC<PageLoaderProps> = ({ size = 'large' }) => {
+export const PageLoader: React.FC<PageLoaderProps> = ({ message }) => {
   return (
     <View style={styles.container}>
-      <ActivityIndicator size={size} color={colors.primary} />
+      <ActivityIndicator size="large" color={colors.primary} />
+      {message && <Text style={styles.message}>{message}</Text>}
     </View>
   );
 };
@@ -18,9 +18,15 @@ export const PageLoader: React.FC<PageLoaderProps> = ({ size = 'large' }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     backgroundColor: colors.background,
-    padding: spacing.xxl,
+    paddingHorizontal: spacing.xxxl,
+  },
+  message: {
+    ...typography.body,
+    color: colors.textSecondary,
+    marginTop: spacing.lg,
+    textAlign: "center",
   },
 });

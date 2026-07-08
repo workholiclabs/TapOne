@@ -6,27 +6,29 @@ import {
   ScrollView,
   TouchableOpacity,
   Switch,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
-import { typography } from '../../../theme/typography';
+import { useAuth } from '../../../core/hooks/useAuth';
 
 interface SettingsScreenProps {
   navigation: any;
 }
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) => {
-  const [notifications, setNotifications] = useState(true);
-  const [emailUpdates, setEmailUpdates] = useState(true);
+  const { signOut } = useAuth();
+  const [pushNotifications, setPushNotifications] = useState(true);
+  const [emailUpdates, setEmailUpdates] = useState(false);
 
   const settingsSections = [
     {
       title: 'Account',
       items: [
-        { icon: 'person-outline', title: 'Edit Profile', onPress: () => {} },
-        { icon: 'lock-closed-outline', title: 'Change Password', onPress: () => {} },
-        { icon: 'card-outline', title: 'Subscription', onPress: () => {} },
+        { icon: 'person-outline', label: 'Edit Profile', onPress: () => {} },
+        { icon: 'lock-closed-outline', label: 'Change Password', onPress: () => {} },
+        { icon: 'card-outline', label: 'Subscription', onPress: () => {} },
       ],
     },
     {
@@ -34,14 +36,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
       items: [
         {
           icon: 'notifications-outline',
-          title: 'Push Notifications',
+          label: 'Push Notifications',
           toggle: true,
-          value: notifications,
-          onToggle: setNotifications,
+          value: pushNotifications,
+          onToggle: setPushNotifications,
         },
         {
           icon: 'mail-outline',
-          title: 'Email Updates',
+          label: 'Email Updates',
           toggle: true,
           value: emailUpdates,
           onToggle: setEmailUpdates,
@@ -51,30 +53,57 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
     {
       title: 'Support',
       items: [
-        { icon: 'help-circle-outline', title: 'Help Center', onPress: () => {} },
-        { icon: 'chatbubble-outline', title: 'Contact Support', onPress: () => {} },
+        { icon: 'help-circle-outline', label: 'Help Center', onPress: () => {} },
+        { icon: 'chatbubble-outline', label: 'Contact Support', onPress: () => {} },
       ],
     },
     {
       title: 'Legal',
       items: [
-        { icon: 'document-text-outline', title: 'Terms of Service', onPress: () => {} },
-        { icon: 'shield-outline', title: 'Privacy Policy', onPress: () => {} },
+        { icon: 'document-text-outline', label: 'Terms of Service', onPress: () => {} },
+        { icon: 'shield-outline', label: 'Privacy Policy', onPress: () => {} },
       ],
     },
   ];
 
+  const handleSignOut = () => {
+    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign Out',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await signOut();
+          } catch {}
+        },
+      },
+    ]);
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete Account',
+      'This action cannot be undone. All your data will be permanently deleted.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => {} },
+      ],
+    );
+  };
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
+          activeOpacity={0.6}
         >
           <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Settings</Text>
-        <View style={styles.headerRight} />
+        <View style={styles.headerSpacer} />
       </View>
 
       <ScrollView
@@ -94,17 +123,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
                   ]}
                   onPress={item.onPress}
                   disabled={!!item.toggle}
+                  activeOpacity={item.toggle ? 1 : 0.6}
                 >
                   <View style={styles.settingIcon}>
                     <Ionicons name={item.icon} size={18} color={colors.primary} />
                   </View>
-                  <Text style={styles.settingTitle}>{item.title}</Text>
+                  <Text style={styles.settingLabel}>{item.label}</Text>
                   {item.toggle ? (
                     <Switch
                       value={item.value}
                       onValueChange={item.onToggle}
                       trackColor={{ false: colors.border, true: colors.primaryLight }}
-                      thumbColor={item.value ? colors.primary : colors.textMuted}
+                      thumbColor={item.value ? colors.white : colors.textMuted}
                     />
                   ) : (
                     <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -114,6 +144,23 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
             </View>
           </View>
         ))}
+
+        <TouchableOpacity
+          style={styles.signOutButton}
+          onPress={handleSignOut}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="log-out-outline" size={20} color={colors.error} />
+          <Text style={styles.signOutText}>Sign Out</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={handleDeleteAccount}
+          activeOpacity={0.6}
+          style={styles.deleteContainer}
+        >
+          <Text style={styles.deleteText}>Delete Account</Text>
+        </TouchableOpacity>
 
         <Text style={styles.version}>TapOne v1.0.0</Text>
       </ScrollView>
@@ -136,20 +183,20 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: colors.lavender,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 16,
+    fontFamily: 'Poppins-SemiBold',
+    fontSize: 18,
     color: colors.textPrimary,
   },
-  headerRight: {
-    width: 36,
+  headerSpacer: {
+    width: 38,
   },
   scrollContent: {
     paddingHorizontal: 20,
@@ -169,44 +216,67 @@ const styles = StyleSheet.create({
   },
   sectionCard: {
     backgroundColor: colors.white,
-    borderRadius: 12,
+    borderRadius: 16,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   settingItem: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 15,
   },
   settingItemBorder: {
     borderBottomWidth: 1,
     borderBottomColor: colors.borderLight,
   },
   settingIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     backgroundColor: colors.lavender,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
-  settingTitle: {
+  settingLabel: {
     flex: 1,
     fontFamily: 'Inter-Medium',
-    fontSize: 14,
+    fontSize: 15,
     color: colors.textPrimary,
+  },
+  signOutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.white,
+    marginTop: 32,
+    paddingVertical: 16,
+    borderRadius: 16,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.error,
+  },
+  signOutText: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 15,
+    color: colors.error,
+  },
+  deleteContainer: {
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  deleteText: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 13,
+    color: colors.error,
   },
   version: {
     fontFamily: 'Inter-Regular',
     fontSize: 12,
     color: colors.textMuted,
     textAlign: 'center',
-    marginTop: 32,
+    marginTop: 24,
   },
 });

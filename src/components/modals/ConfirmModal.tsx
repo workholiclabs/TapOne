@@ -1,68 +1,131 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { colors } from '../../theme/colors';
-import { spacing } from '../../theme/spacing';
-import { typography } from '../../theme/typography';
-import { Button } from '../ui/Button';
-import { BottomSheet } from './BottomSheet';
+import React from "react";
+import { View, Text, Modal, StyleSheet, TouchableOpacity, ActivityIndicator } from "react-native";
+import { colors, radius, spacing, typography, shadows } from "../../theme";
+
+type ModalVariant = "danger" | "primary";
 
 interface ConfirmModalProps {
   visible: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
   title: string;
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  variant?: 'danger' | 'primary';
+  onConfirm: () => void;
+  onCancel: () => void;
+  variant?: ModalVariant;
   loading?: boolean;
 }
 
 export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   visible,
-  onClose,
-  onConfirm,
   title,
   message,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
-  variant = 'danger',
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  onConfirm,
+  onCancel,
+  variant = "primary",
   loading = false,
 }) => {
+  const confirmColor = variant === "danger" ? colors.error : colors.primary;
+
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={title}>
-      <Text style={styles.message}>{message}</Text>
-      <View style={styles.actions}>
-        <Button
-          title={cancelLabel}
-          onPress={onClose}
-          variant="outline"
-          style={styles.button}
-        />
-        <Button
-          title={confirmLabel}
-          onPress={onConfirm}
-          variant={variant}
-          loading={loading}
-          style={styles.button}
-        />
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onCancel}
+    >
+      <View style={styles.overlay}>
+        <View style={styles.container}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.message}>{message}</Text>
+
+          <View style={styles.actions}>
+            <TouchableOpacity
+              style={styles.cancelButton}
+              onPress={onCancel}
+              disabled={loading}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.cancelText}>{cancelLabel}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.confirmButton, { backgroundColor: confirmColor }]}
+              onPress={onConfirm}
+              disabled={loading}
+              activeOpacity={0.7}
+            >
+              {loading ? (
+                <ActivityIndicator color={colors.white} size="small" />
+              ) : (
+                <Text style={styles.confirmText}>{confirmLabel}</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
       </View>
-    </BottomSheet>
+    </Modal>
   );
 };
 
 const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: colors.overlay,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: spacing.xxl,
+  },
+  container: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.xxl,
+    width: "100%",
+    maxWidth: 340,
+    ...shadows.lg,
+  },
+  title: {
+    ...typography.title,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
+  },
   message: {
     ...typography.body,
     color: colors.textSecondary,
-    marginBottom: spacing.xl,
-    lineHeight: 24,
+    marginBottom: spacing.xxl,
+    lineHeight: 22,
   },
   actions: {
-    flexDirection: 'row',
-    gap: spacing.md,
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: spacing.sm,
   },
-  button: {
-    flex: 1,
+  cancelButton: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    minWidth: 80,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancelText: {
+    ...typography.body,
+    fontWeight: "600",
+    color: colors.textSecondary,
+  },
+  confirmButton: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    minWidth: 80,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  confirmText: {
+    ...typography.body,
+    fontWeight: "700",
+    color: colors.white,
   },
 });

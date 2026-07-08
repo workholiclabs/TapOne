@@ -1,59 +1,117 @@
-import React from 'react';
+import React, { useEffect, useRef } from "react";
 import {
   View,
   Text,
-  StyleSheet,
-  TouchableOpacity,
   Modal,
+  StyleSheet,
+  Animated,
   Dimensions,
   TouchableWithoutFeedback,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../theme/colors';
-import { spacing } from '../../theme/spacing';
-import { radius } from '../../theme/radius';
-import { typography } from '../../theme/typography';
+  Platform,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { colors, radius, spacing, typography, shadows } from "../../theme";
 
 interface BottomSheetProps {
   visible: boolean;
   onClose: () => void;
   title?: string;
   children: React.ReactNode;
+  showHandle?: boolean;
 }
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const SCREEN_HEIGHT = Dimensions.get("window").height;
 
 export const BottomSheet: React.FC<BottomSheetProps> = ({
   visible,
   onClose,
   title,
   children,
+  showHandle = true,
 }) => {
+  const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+  const opacityAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (visible) {
+      Animated.parallel([
+        Animated.spring(slideAnim, {
+          toValue: 0,
+          damping: 50,
+          stiffness: 300,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacityAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else {
+      Animated.parallel([
+        Animated.timing(slideAnim, {
+          toValue: SCREEN_HEIGHT,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacityAnim, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }, [visible, slideAnim, opacityAnim]);
+
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="none"
       onRequestClose={onClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
-          <TouchableWithoutFeedback>
-            <View style={styles.sheet}>
+      <View style={styles.overlay}>
+        <TouchableWithoutFeedback onPress={onClose}>
+          <Animated.View
+            style={[
+              styles.backdrop,
+              { opacity: opacityAnim },
+            ]}
+          />
+        </TouchableWithoutFeedback>
+
+        <Animated.View
+          style={[
+            styles.sheet,
+            {
+              transform: [{ translateY: slideAnim }],
+            },
+          ]}
+        >
+          {showHandle && (
+            <View style={styles.handleContainer}>
               <View style={styles.handle} />
-              {title && (
-                <View style={styles.header}>
-                  <Text style={styles.title}>{title}</Text>
-                  <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-                    <Ionicons name="close" size={24} color={colors.textPrimary} />
-                  </TouchableOpacity>
-                </View>
-              )}
-              <View style={styles.content}>{children}</View>
             </View>
-          </TouchableWithoutFeedback>
-        </View>
-      </TouchableWithoutFeedback>
+          )}
+
+          {title && (
+            <View style={styles.titleContainer}>
+              <Text style={styles.title}>{title}</Text>
+              <Ionicons
+                name="close"
+                size={24}
+                color={colors.textSecondary}
+                onPress={onClose}
+                style={styles.closeButton}
+              />
+            </View>
+          )}
+
+          <View style={styles.content}>
+            {children}
+          </View>
+        </Animated.View>
+      </View>
     </Modal>
   );
 };
@@ -61,39 +119,49 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
+    justifyContent: "flex-end",
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.overlay,
-    justifyContent: 'flex-end',
   },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     maxHeight: SCREEN_HEIGHT * 0.85,
-    paddingBottom: spacing.xxxl,
+    ...shadows.lg,
+  },
+  handleContainer: {
+    alignItems: "center",
+    paddingTop: spacing.md,
   },
   handle: {
     width: 40,
     height: 4,
     borderRadius: 2,
     backgroundColor: colors.border,
-    alignSelf: 'center',
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.md,
+  titleContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   title: {
-    ...typography.h4,
+    ...typography.title,
+    color: colors.textPrimary,
+    flex: 1,
   },
   closeButton: {
     padding: spacing.xs,
   },
   content: {
-    paddingHorizontal: spacing.base,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.lg,
+    paddingBottom: Platform.OS === "ios" ? 40 : spacing.xl,
   },
 });

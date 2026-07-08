@@ -1,41 +1,63 @@
-// Firebase Analytics removed - using console.log
-// To enable Firebase, uncomment the code below:
+function log(_eventName: string, _params?: Record<string, string | number | boolean>): void {
+  if (__DEV__) {
+    console.log(`[Analytics] ${_eventName}`, _params ?? '');
+  }
+}
 
-/*
-import { logEvent, setUserId, setUserProperties } from 'firebase/analytics';
-import { analytics } from './config';
+function setUserId(_userId: string): void {
+  if (__DEV__) {
+    console.log(`[Analytics] Set userId: ${_userId}`);
+  }
+}
+
+function setUserProperties(_properties: Record<string, string | null>): void {
+  if (__DEV__) {
+    console.log(`[Analytics] Set user properties:`, _properties);
+  }
+}
 
 export const firebaseAnalytics = {
-  logEvent: (eventName: string, params?: Record<string, string | number | boolean>) => {
-    if (analytics) logEvent(analytics, eventName, params);
-  },
-  setUserId: (userId: string) => {
-    if (analytics) setUserId(analytics, userId);
-  },
-  setUserProperties: (properties: Record<string, string>) => {
-    if (analytics) setUserProperties(analytics, properties);
-  },
-};
-*/
-
-// Mock exports
-export const firebaseAnalytics = {
-  logEvent: (eventName: string, params?: Record<string, string | number | boolean>) => {
-    console.log('[Analytics]', eventName, params);
-  },
-  setUserId: (userId: string) => {
-    console.log('[Analytics] Set userId:', userId);
-  },
-  setUserProperties: (properties: Record<string, string>) => {
-    console.log('[Analytics] Set user properties:', properties);
-  },
+  logEvent: log,
+  setUserId,
+  setUserProperties,
   track: {
-    cardViewed: (cardId: string) => console.log('[Analytics] card_viewed:', cardId),
-    cardCreated: (cardId: string) => console.log('[Analytics] card_created:', cardId),
-    cardShared: (cardId: string, type: string) => console.log('[Analytics] card_shared:', cardId, type),
-    qrScanned: (cardId: string) => console.log('[Analytics] qr_scanned:', cardId),
-    linkClicked: (cardId: string, url: string) => console.log('[Analytics] link_clicked:', cardId, url),
-    profileUpdated: () => console.log('[Analytics] profile_updated'),
-    subscriptionChanged: (plan: string) => console.log('[Analytics] subscription_changed:', plan),
+    cardViewed: (cardId: string) =>
+      log('card_viewed', { card_id: cardId }),
+
+    cardCreated: (cardId: string) =>
+      log('card_created', { card_id: cardId }),
+
+    cardUpdated: (cardId: string) =>
+      log('card_updated', { card_id: cardId }),
+
+    cardDeleted: (cardId: string) =>
+      log('card_deleted', { card_id: cardId }),
+
+    cardShared: (cardId: string, type: string) =>
+      log('card_shared', { card_id: cardId, share_type: type }),
+
+    qrScanned: (cardId: string) =>
+      log('qr_scanned', { card_id: cardId }),
+
+    nfcTapped: (cardId: string) =>
+      log('nfc_tapped', { card_id: cardId }),
+
+    linkClicked: (cardId: string, url: string) =>
+      log('link_clicked', { card_id: cardId, url }),
+
+    profileUpdated: () =>
+      log('profile_updated'),
+
+    onboardingCompleted: () =>
+      log('onboarding_completed'),
+
+    subscriptionChanged: (plan: string) =>
+      log('subscription_changed', { plan }),
+
+    screenView: (screenName: string) =>
+      log('screen_view', { screen_name: screenName }),
+
+    search: (query: string) =>
+      log('search', { search_term: query }),
   },
 };

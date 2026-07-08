@@ -1,45 +1,58 @@
+import { useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCardStore } from '../../store/cardStore';
 import { Card } from '../../types/card';
 import { generateId, generateSlug } from '../../utils/helpers';
-import { dummyCards } from '../../data/cards';
+import { firebaseFirestore } from '../../services/firebase/firestore';
+import { firebaseAnalytics } from '../../services/firebase/analytics';
+import { FIRESTORE_COLLECTIONS } from '../constants';
+import { useAuthStore } from '../../store/authStore';
 
 export const useCards = () => {
-  const { cards, setCards, addCard, updateCard, removeCard, setLoading } = useCardStore();
+  const { cards, setCards, addCard, updateCard, removeCard } = useCardStore();
+  const { user } = useAuthStore();
   const queryClient = useQueryClient();
 
   const { isLoading: isFetching } = useQuery({
-    queryKey: ['cards'],
+    queryKey: ['cards', user?.uid],
     queryFn: async () => {
-      // Mock fetch - in production, replace with Firebase Firestore
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      setCards(dummyCards);
-      return dummyCards;
+      if (!user?.uid) return [];
+      try {
+        const result = await firebaseFirestore.getDocuments<Card>(
+          FIRESTORE_COLLECTIONS.CARDS
+        );
+        const userCards = result
+          .filter((card: Card) => card.userId === user.uid)
+          .sort((a: Card, b: Card) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        setCards(userCards);
+        return userCards;
+      } catch {
+        return [];
+      }
     },
+    enabled: !!user?.uid,
   });
 
   const createCardMutation = useMutation({
     mutationFn: async (cardData: Partial<Card>) => {
-      // Mock create - in production, replace with Firebase Firestore
-      await new Promise((resolve) => setTimeout(resolve, 500));
       const id = generateId();
       const slug = generateSlug(cardData.title || 'untitled');
       const newCard: Card = {
         id,
-        userId: cardData.userId || '',
+        userId: user?.uid || '',
         title: cardData.title || 'Untitled Card',
         slug,
         templateId: cardData.templateId || 'modern',
         isActive: true,
         isPublic: true,
         profile: cardData.profile || {
-          name: '',
+          name: user?.displayName || '',
           jobTitle: '',
           company: '',
           bio: '',
           avatar: null,
           coverImage: null,
-          email: '',
+          email: user?.email || '',
           phone: '',
           website: '',
           location: '',
@@ -48,9 +61,9 @@ export const useCards = () => {
         socialLinks: cardData.socialLinks || {},
         settings: cardData.settings || {
           theme: {
-            primaryColor: '#7C3AED',
+            primaryColor: '#632CCE',
             backgroundColor: '#FFFFFF',
-            textColor: '#111827',
+            textColor: '#1A1A1A',
             fontFamily: 'Inter',
             style: 'modern',
           },
@@ -62,6 +75,8 @@ export const useCards = () => {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
+      await firebaseFirestore.setDocument(FIRESTORE_COLLECTIONS.CARDS, id, newCard);
+      firebaseAnalytics.track.cardCreated(id);
       return newCard;
     },
     onSuccess: (newCard) => {
@@ -72,9 +87,9 @@ export const useCards = () => {
 
   const updateCardMutation = useMutation({
     mutationFn: async ({ cardId, updates }: { cardId: string; updates: Partial<Card> }) => {
-      // Mock update - in production, replace with Firebase Firestore
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      return { cardId, updates };
+      const updatedData = { ...updates, updatedAt: new Date().toISOString() };
+      await firebaseFirestore.updateDocument(FIRESTORE_COLLECTIONS.CARDS, cardId, updatedData);
+      return { cardId, updates: updatedData };
     },
     onSuccess: ({ cardId, updates }) => {
       updateCard(cardId, updates);
@@ -84,8 +99,7 @@ export const useCards = () => {
 
   const deleteCardMutation = useMutation({
     mutationFn: async (cardId: string) => {
-      // Mock delete - in production, replace with Firebase Firestore
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await firebaseFirestore.deleteDocument(FIRESTORE_COLLECTIONS.CARDS, cardId);
       return cardId;
     },
     onSuccess: (cardId) => {
@@ -94,12 +108,38 @@ export const useCards = () => {
     },
   });
 
+  const duplicateCard = useCallback(async (card: Card) => {
+    const id = generateId();
+    const slug = generateSlug(card.title + ' copy');
+    const duplicate: Card = {
+      ...card,
+      id,
+      title: card.title + ' (Copy)',
+      slug,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    await firebaseFirestore.setDocument(FIRESTORE_COLLECTIONS.CARDS, id, duplicate);
+    addCard(duplicate);
+    queryClient.invalidateQueries({ queryKey: ['cards'] });
+    return duplicate;
+  }, [addCard, queryClient]);
+
+  const toggleCardStatus = useCallback(async (cardId: string) => {
+    const card = cards.find(c => c.id === cardId);
+    if (card) {
+      updateCardMutation.mutate({ cardId, updates: { isActive: !card.isActive } });
+    }
+  }, [cards, updateCardMutation]);
+
   return {
     cards,
     isLoading: isFetching,
     createCard: createCardMutation.mutate,
     updateCard: updateCardMutation.mutate,
     deleteCard: deleteCardMutation.mutate,
+    duplicateCard,
+    toggleCardStatus,
     isCreating: createCardMutation.isPending,
     isUpdating: updateCardMutation.isPending,
     isDeleting: deleteCardMutation.isPending,

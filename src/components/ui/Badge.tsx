@@ -1,9 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
 import { colors } from '../../theme/colors';
-import { radius } from '../../theme/radius';
-import { spacing } from '../../theme/spacing';
-import { typography } from '../../theme/typography';
 
 interface BadgeProps {
   label: string;
@@ -28,15 +25,15 @@ export const Badge: React.FC<BadgeProps> = ({
 const styles = StyleSheet.create({
   base: {
     alignSelf: 'flex-start',
-    borderRadius: radius.full,
+    borderRadius: 999,
   },
   size_sm: {
-    paddingVertical: spacing.xxs,
-    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
   },
   size_md: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+    paddingHorizontal: 12,
   },
   primary: {
     backgroundColor: colors.lavender,
@@ -54,22 +51,27 @@ const styles = StyleSheet.create({
     backgroundColor: colors.lavender,
   },
   text: {
-    ...typography.labelSm,
+    fontFamily: 'Inter-SemiBold',
     fontWeight: '600',
   },
   text_primary: {
+    fontSize: 11,
     color: colors.primary,
   },
   text_success: {
+    fontSize: 11,
     color: colors.success,
   },
   text_warning: {
+    fontSize: 11,
     color: '#65A30D',
   },
   text_error: {
+    fontSize: 11,
     color: colors.error,
   },
   text_info: {
+    fontSize: 11,
     color: colors.primary,
   },
 });

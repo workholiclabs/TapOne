@@ -1,36 +1,37 @@
-import { createMMKV } from 'react-native-mmkv';
-
-export const mmkv = createMMKV({
-  id: 'tapone-storage',
-});
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const appStorage = {
-  getString: (key: string): string | undefined => {
-    return mmkv.getString(key);
+  getString: async (key: string): Promise<string | null> => {
+    return AsyncStorage.getItem(key);
   },
 
-  setString: (key: string, value: string): void => {
-    mmkv.set(key, value);
+  setString: async (key: string, value: string): Promise<void> => {
+    await AsyncStorage.setItem(key, value);
   },
 
-  getNumber: (key: string): number | undefined => {
-    return mmkv.getNumber(key);
+  getNumber: async (key: string): Promise<number | null> => {
+    const val = await AsyncStorage.getItem(key);
+    if (val === null) return null;
+    const num = Number(val);
+    return isNaN(num) ? null : num;
   },
 
-  setNumber: (key: string, value: number): void => {
-    mmkv.set(key, value);
+  setNumber: async (key: string, value: number): Promise<void> => {
+    await AsyncStorage.setItem(key, String(value));
   },
 
-  getBoolean: (key: string): boolean | undefined => {
-    return mmkv.getBoolean(key);
+  getBoolean: async (key: string): Promise<boolean | null> => {
+    const val = await AsyncStorage.getItem(key);
+    if (val === null) return null;
+    return val === 'true';
   },
 
-  setBoolean: (key: string, value: boolean): void => {
-    mmkv.set(key, value);
+  setBoolean: async (key: string, value: boolean): Promise<void> => {
+    await AsyncStorage.setItem(key, String(value));
   },
 
-  getObject: <T>(key: string): T | undefined => {
-    const json = mmkv.getString(key);
+  getObject: async <T>(key: string): Promise<T | undefined> => {
+    const json = await AsyncStorage.getItem(key);
     if (!json) return undefined;
     try {
       return JSON.parse(json) as T;
@@ -39,20 +40,22 @@ export const appStorage = {
     }
   },
 
-  setObject: <T>(key: string, value: T): void => {
-    mmkv.set(key, JSON.stringify(value));
+  setObject: async <T>(key: string, value: T): Promise<void> => {
+    await AsyncStorage.setItem(key, JSON.stringify(value));
   },
 
-  delete: (key: string): boolean => {
-    return mmkv.remove(key);
+  delete: async (key: string): Promise<boolean> => {
+    await AsyncStorage.removeItem(key);
+    return true;
   },
 
-  clearAll: (): void => {
-    mmkv.clearAll();
+  clearAll: async (): Promise<void> => {
+    await AsyncStorage.clear();
   },
 
-  contains: (key: string): boolean => {
-    return mmkv.contains(key);
+  contains: async (key: string): Promise<boolean> => {
+    const val = await AsyncStorage.getItem(key);
+    return val !== null;
   },
 };
 

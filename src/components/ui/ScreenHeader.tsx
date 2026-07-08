@@ -1,94 +1,94 @@
 import React from "react";
-import {
-  View,
-  TouchableOpacity,
-  StyleSheet,
-  Text,
-} from "react-native";
+import { View, Text, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "../../theme/colors";
-import { spacing } from "../../theme/spacing";
-import { radius } from "../../theme/radius";
-import { typography } from "../../theme/typography";
+import { colors, spacing, typography } from "../../theme";
+import { AppIconButton } from "./AppIconButton";
 
-interface Props {
-  title?: string;
+interface ScreenHeaderProps {
+  title: string;
   leftIcon?: keyof typeof Ionicons.glyphMap;
-  rightIcon?: keyof typeof Ionicons.glyphMap;
   onLeftPress?: () => void;
+  rightIcon?: keyof typeof Ionicons.glyphMap;
   onRightPress?: () => void;
+  showBack?: boolean;
 }
 
-export default function ScreenHeader({
-  title = "TapOne",
-  leftIcon = "menu-outline",
-  rightIcon = "notifications-outline",
+export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
+  title,
+  leftIcon,
   onLeftPress,
+  rightIcon,
   onRightPress,
-}: Props) {
+  showBack = false,
+}) => {
+  const insets = useSafeAreaInsets();
+
   return (
-    <View style={styles.container}>
-      <TouchableOpacity
-        style={styles.icon}
-        onPress={onLeftPress}
-        activeOpacity={0.8}
-      >
-        <Ionicons
-          name={leftIcon}
-          size={22}
-          color={colors.textPrimary}
-        />
-      </TouchableOpacity>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.row}>
+        <View style={styles.side}>
+          {showBack && (
+            <AppIconButton
+              icon="chevron-back"
+              onPress={onLeftPress || (() => {})}
+              size="sm"
+              variant="ghost"
+              color={colors.textPrimary}
+            />
+          )}
+          {leftIcon && onLeftPress && (
+            <AppIconButton
+              icon={leftIcon}
+              onPress={onLeftPress}
+              size="sm"
+              variant="ghost"
+              color={colors.textPrimary}
+            />
+          )}
+        </View>
 
-      <Text style={styles.title}>{title}</Text>
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
+        </Text>
 
-      <TouchableOpacity
-        style={styles.icon}
-        onPress={onRightPress}
-        activeOpacity={0.8}
-      >
-        <Ionicons
-          name={rightIcon}
-          size={22}
-          color={colors.textPrimary}
-        />
-      </TouchableOpacity>
+        <View style={styles.side}>
+          {rightIcon && onRightPress && (
+            <AppIconButton
+              icon={rightIcon}
+              onPress={onRightPress}
+              size="sm"
+              variant="ghost"
+              color={colors.textPrimary}
+            />
+          )}
+        </View>
+      </View>
     </View>
   );
-}
+};
 
 const styles = StyleSheet.create({
   container: {
-    height: 64,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: spacing.base,
+    height: 56,
+    paddingHorizontal: spacing.sm,
   },
-
-  title: {
-    ...typography.h2,
-    fontSize: 26,
-    color: colors.textPrimary,
-  },
-
-  icon: {
-    width: 46,
-    height: 46,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface,
-
-    justifyContent: "center",
+  side: {
+    width: 48,
     alignItems: "center",
-
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-
-    elevation: 3,
+  },
+  title: {
+    ...typography.title,
+    color: colors.textPrimary,
+    flex: 1,
+    textAlign: "center",
   },
 });

@@ -1,8 +1,17 @@
-import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import React, { useEffect, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Animated,
+  Dimensions,
+  TouchableOpacity,
+  StatusBar,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../../theme/colors';
+import { useResponsive } from '../../../core/hooks/useResponsive';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -11,144 +20,195 @@ interface SplashScreenProps {
 }
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {
-  const logoSize = useMemo(() => Math.min(170, Math.max(140, SCREEN_WIDTH * 0.28)), []);
-  const cardWrapWidth = useMemo(() => Math.min(340, SCREEN_WIDTH * 0.86), []);
+  const { wp, hp, fontScale, scale } = useResponsive();
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(40)).current;
+  const cardFade = useRef(new Animated.Value(0)).current;
+  const cardSlide = useRef(new Animated.Value(30)).current;
+  const bottomFade = useRef(new Animated.Value(0)).current;
+  const bottomSlide = useRef(new Animated.Value(20)).current;
+
+  useEffect(() => {
+    StatusBar.setBarStyle('dark-content');
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 700,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 700,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      Animated.parallel([
+        Animated.timing(cardFade, {
+          toValue: 1,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+        Animated.timing(cardSlide, {
+          toValue: 0,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        Animated.parallel([
+          Animated.timing(bottomFade, {
+            toValue: 1,
+            duration: 500,
+            useNativeDriver: true,
+          }),
+          Animated.timing(bottomSlide, {
+            toValue: 0,
+            duration: 500,
+            useNativeDriver: true,
+          }),
+        ]).start();
+      });
+    });
+  }, []);
 
   return (
     <View style={styles.container}>
-      {/* Top wave */}
-      <LinearGradient
-        colors={['#FFFFFF', '#F3E8FF']}
-        style={styles.waveWrap}
-        pointerEvents="none"
-      >
-        <View style={styles.wave} />
-      </LinearGradient>
-
-      {/* Small centered diamonds */}
-      <View style={styles.topDiamonds} pointerEvents="none">
-        <View style={[styles.diamond, { top: 22, left: SCREEN_WIDTH / 2 - 8 }]} />
-        <View style={[styles.diamond, { top: 10, left: SCREEN_WIDTH / 2 - 28 }]} />
-        <View style={[styles.diamond, { top: 10, left: SCREEN_WIDTH / 2 + 12 }]} />
+      <View style={styles.waveContainer}>
+        <LinearGradient
+          colors={[colors.lavender, '#F7F4FF', colors.background]}
+          style={styles.gradient}
+        />
       </View>
 
-      {/* Logo */}
-      <View style={styles.logoRow}>
-        <Text style={[styles.logoText, { fontSize: Math.min(54, Math.max(44, SCREEN_WIDTH * 0.11)) }]}>TapOne</Text>
-      </View>
-
-      {/* Subtitle */}
-      <Text style={styles.subtitle}>Smart Digital Business Cards</Text>
-
-      {/* Connect. Share. Grow. Always up to date. */}
-      <View style={styles.kickerBlock}>
-        <Text style={styles.kickerMain}>Connect. Share. Grow.</Text>
-        <Text style={styles.kickerSub}>Always up to date.</Text>
-      </View>
-
-      {/* Illustration block */}
-      <View style={[styles.illustrationWrap, { width: cardWrapWidth }]}>
-        {/* Floating purple diamonds around illustration */}
-        <View style={styles.floaters} pointerEvents="none">
-          <View style={[styles.floaterDiamond, { left: -12, top: 22, transform: [{ rotate: '45deg' }] }]} />
-          <View style={[styles.floaterDiamond, { right: -10, top: 56, transform: [{ rotate: '45deg' }] }]} />
-          <View style={[styles.floaterDiamond, { left: 8, top: 190, transform: [{ rotate: '45deg' }] }]} />
-          <View style={[styles.floaterDiamond, { right: 18, top: 200, transform: [{ rotate: '45deg' }] }]} />
-          <View style={[styles.floaterDiamondSmall, { left: 40, top: 120, transform: [{ rotate: '45deg' }] }]} />
-          <View style={[styles.floaterDiamondSmall, { right: 40, top: 138, transform: [{ rotate: '45deg' }] }]} />
+      <View style={styles.content}>
+        <View style={styles.dotsContainer}>
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+            <View
+              key={i}
+              style={[
+                styles.dot,
+                i === 3 && styles.dotActive,
+                i === 2 && styles.dotMedium,
+                i === 4 && styles.dotMedium,
+                (i === 1 || i === 5) && styles.dotSmall,
+              ]}
+            />
+          ))}
         </View>
 
-        {/* 3D NFC card illustration */}
-        <View style={styles.nfcStack}>
-          {/* back glow */}
-          <LinearGradient
-            colors={['rgba(124,58,237,0.22)', 'rgba(79,70,229,0.10)']}
-            style={styles.nfcGlow}
-          />
-
-          <View style={styles.nfcCardBack}>
-            <LinearGradient
-              colors={['#F5F3FF', '#EFE7FF']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.nfcCardBackInner}
-            >
-              <View style={styles.nfcBackTop}>
-                <View style={styles.nfcLogoDot} />
-                <Text style={styles.nfcBackLabel}>TAP.ONE</Text>
-              </View>
-              <View style={styles.nfcChipArea}>
-                <View style={styles.nfcChip} />
-                <View style={styles.nfcNfcLines}>
-                  <View style={styles.nfcLine} />
-                  <View style={styles.nfcLine} />
-                  <View style={styles.nfcLine} />
-                </View>
-              </View>
-            </LinearGradient>
-          </View>
-
-          <View style={styles.nfcCardFront}>
-            <LinearGradient
-              colors={['#111827', '#4F46E5', '#7C3AED']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.nfcCardFrontInner}
-            >
-              <View style={styles.frontHeader}>
-                <Text style={styles.frontLogo}>TapOne</Text>
-                <View style={styles.frontBadge}>
-                </View>
-              </View>
-
-              <View style={styles.frontAvatarWrap}>
-                <View style={styles.frontAvatar}>
-                  <Ionicons name="person" size={18} color={colors.textMuted} />
-                </View>
-              </View>
-
-              <View style={styles.frontLines}>
-                <View style={styles.frontName} />
-                <View style={styles.frontRole} />
-                <View style={styles.frontMeta} />
-              </View>
-
-              {/* NFC waves */}
-              <View style={styles.frontWaves} pointerEvents="none">
-                <View style={[styles.waveRing, { borderColor: 'rgba(255,255,255,0.35)' }]} />
-                <View style={[styles.waveRing, { borderColor: 'rgba(167,139,250,0.55)' }]} />
-                <View style={[styles.waveRing, { borderColor: 'rgba(124,58,237,0.55)' }]} />
-              </View>
-            </LinearGradient>
-
-            {/* faux perspective shadow */}
-            <View style={styles.frontShadow} />
-          </View>
-        </View>
-      </View>
-
-      {/* CTA */}
-      <View style={styles.ctaWrap}>
-        <TouchableOpacity
-          style={styles.ctaButton}
-          activeOpacity={0.9}
-          onPress={() => navigation.replace('Login')}
+        <Animated.View
+          style={[
+            styles.logoContainer,
+            {
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }],
+            },
+          ]}
         >
           <LinearGradient
-            colors={['#111827', colors.primary, '#7C3AED']}
-            style={styles.ctaGradient}
+            colors={[colors.primaryDark, colors.primary]}
+            style={[styles.logoBox, { width: scale(88), height: scale(88), borderRadius: scale(26) }]}
           >
-            <Text style={styles.ctaText}>Get Started</Text>
+            <Ionicons name="card-outline" size={scale(30)} color={colors.white} />
+            <Ionicons
+              name="wifi"
+              size={scale(18)}
+              color={colors.white}
+              style={styles.logoWifi}
+            />
           </LinearGradient>
-        </TouchableOpacity>
-      </View>
 
-      {/* Bottom login row */}
-      <View style={styles.bottomRow}>
-        <Text style={styles.bottomText}>Already have an account?</Text>
-        <TouchableOpacity onPress={() => navigation.replace('Login')}>
-          <Text style={styles.bottomLink}>Login</Text>
-        </TouchableOpacity>
+          <Text style={[styles.brandName, { fontSize: fontScale(52) }]}>
+            Tap<Text style={styles.brandHighlight}>One</Text>
+          </Text>
+
+          <Text style={[styles.subtitle, { fontSize: fontScale(18) }]}>
+            Smart Digital Business Cards
+          </Text>
+        </Animated.View>
+
+        <Animated.View
+          style={[
+            styles.taglineContainer,
+            {
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }],
+            },
+          ]}
+        >
+          <Text style={[styles.tagline, { fontSize: fontScale(28) }]}>
+            One Tap. Infinite Connections.
+          </Text>
+        </Animated.View>
+
+        <Animated.View
+          style={[
+            styles.heroCardWrapper,
+            {
+              opacity: cardFade,
+              transform: [{ translateY: cardSlide }],
+            },
+          ]}
+        >
+          <LinearGradient
+            colors={[colors.accent, colors.primary]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.heroCard}
+          >
+            <View style={styles.heroAvatar}>
+              <Ionicons
+                name="person"
+                size={scale(40)}
+                color={colors.white}
+              />
+            </View>
+
+            <View style={styles.heroLines}>
+              <View style={styles.heroLine} />
+              <View style={[styles.heroLine, { width: 70 }]} />
+              <View style={[styles.heroLine, { width: 50 }]} />
+            </View>
+
+            <Ionicons
+              name="wifi"
+              size={scale(36)}
+              color={colors.white}
+              style={styles.heroNfc}
+            />
+          </LinearGradient>
+        </Animated.View>
+
+        <Animated.View
+          style={[
+            styles.bottomSection,
+            {
+              opacity: bottomFade,
+              transform: [{ translateY: bottomSlide }],
+            },
+          ]}
+        >
+          <TouchableOpacity
+            style={styles.getStartedButton}
+            onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Auth' }] })}
+            activeOpacity={0.85}
+          >
+            <LinearGradient
+              colors={[colors.primary, colors.primaryDark]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.gradientButton}
+            >
+              <Text style={styles.getStartedText}>Get Started</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+
+          <View style={styles.loginRow}>
+            <Text style={styles.loginText}>Already have an account? </Text>
+            <TouchableOpacity onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Auth' }] })}>
+              <Text style={styles.loginLink}>Login</Text>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
       </View>
     </View>
   );
@@ -157,365 +217,184 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingTop: 8,
+    backgroundColor: colors.background,
   },
-
-  waveWrap: {
-    position: 'absolute',
-    top: -20,
-    left: 0,
-    right: 0,
-    height: 190,
-    alignItems: 'center',
-  },
-  wave: {
-    width: '120%',
-    height: 130,
-    backgroundColor: 'rgba(124,58,237,0.10)',
-    borderBottomLeftRadius: 140,
-    borderBottomRightRadius: 140,
-    marginTop: 30,
-  },
-
-  topDiamonds: {
-    position: 'absolute',
-    top: 54,
-    width: SCREEN_WIDTH,
-    height: 60,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  diamond: {
-    width: 16,
-    height: 16,
-    borderRadius: 4,
-    backgroundColor: 'rgba(124,58,237,0.32)',
-    transform: [{ rotate: '45deg' }],
-    shadowColor: '#7C3AED',
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 2,
-  },
-
-  logoRow: {
-    marginTop: 86,
-    alignItems: 'center',
-  },
-  logoText: {
-    fontFamily: 'Poppins-Bold',
-    color: colors.textPrimary,
-    letterSpacing: -0.4,
-    includeFontPadding: false,
-  },
-
-  subtitle: {
-    marginTop: 10,
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 15,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
-
-  kickerBlock: {
-    marginTop: 22,
-    alignItems: 'center',
-  },
-  kickerMain: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 16,
-    color: colors.textPrimary,
-    textAlign: 'center',
-  },
-  kickerSub: {
-    marginTop: 6,
-    fontFamily: 'Inter-Regular',
-    fontSize: 14,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
-
-  illustrationWrap: {
-    marginTop: 18,
-    alignItems: 'center',
-  },
-
-  floaters: {
+  waveContainer: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    bottom: 0,
-  },
-
-  floaterDiamond: {
-    width: 18,
-    height: 18,
-    borderRadius: 5,
-    backgroundColor: 'rgba(124,58,237,0.22)',
-    shadowColor: '#7C3AED',
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 2,
-    position: 'absolute',
-  },
-  floaterDiamondSmall: {
-    width: 12,
-    height: 12,
-    borderRadius: 4,
-    backgroundColor: 'rgba(124,58,237,0.20)',
-    shadowColor: '#7C3AED',
-    shadowOpacity: 0.16,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 2,
-    position: 'absolute',
-  },
-
-  nfcStack: {
-    width: '100%',
-    height: 350,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-
-  nfcGlow: {
-    position: 'absolute',
-    width: '88%',
-    height: 250,
-    borderRadius: 36,
-    top: 38,
-    opacity: 1,
-    transform: [{ perspective: 700 }, { rotateX: '14deg' }],
-  },
-
-  nfcCardBack: {
-    position: 'absolute',
-    width: '86%',
     height: 220,
-    borderRadius: 22,
-    backgroundColor: '#F3E8FF',
-    top: 78,
-    transform: [{ translateY: 16 }, { translateX: 6 }, { rotate: '6deg' }],
-    shadowColor: '#7C3AED',
-    shadowOpacity: 0.18,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 4,
-  },
-  nfcCardBackInner: {
-    flex: 1,
-    borderRadius: 22,
-    padding: 18,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(124,58,237,0.18)',
   },
-  nfcBackTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 22,
-  },
-  nfcLogoDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: 'rgba(124,58,237,0.35)',
-    shadowColor: '#7C3AED',
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
-  },
-  nfcBackLabel: {
-    fontFamily: 'Inter-SemiBold',
-    color: 'rgba(17,24,39,0.65)',
-    fontSize: 12,
-    letterSpacing: 1,
-  },
-  nfcChipArea: {
-    marginTop: 6,
-    alignItems: 'center',
-  },
-  nfcChip: {
-    width: 76,
-    height: 76,
-    borderRadius: 18,
-    backgroundColor: 'rgba(124,58,237,0.18)',
-    borderWidth: 1,
-    borderColor: 'rgba(124,58,237,0.25)',
-    marginBottom: 14,
-  },
-  nfcNfcLines: {
-    width: '78%',
-    gap: 8,
-  },
-  nfcLine: {
-    height: 10,
-    borderRadius: 10,
-    backgroundColor: 'rgba(124,58,237,0.12)',
-  },
-
-  nfcCardFront: {
-    position: 'absolute',
-    width: '88%',
-    height: 240,
-    borderRadius: 26,
-    top: 58,
-    transform: [{ translateY: 0 }, { translateX: -2 }, { rotate: '-2deg' }],
-    shadowColor: '#111827',
-    shadowOpacity: 0.22,
-    shadowRadius: 26,
-    shadowOffset: { width: 0, height: 16 },
-    elevation: 7,
-  },
-  nfcCardFrontInner: {
+  gradient: {
     flex: 1,
-    borderRadius: 26,
-    padding: 18,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
+    borderBottomLeftRadius: 80,
+    borderBottomRightRadius: 80,
   },
-  frontShadow: {
-    position: 'absolute',
-    bottom: -12,
-    left: 18,
-    right: 18,
-    height: 24,
-    borderRadius: 18,
-    backgroundColor: 'rgba(17,24,39,0.18)',
-    transform: [{ rotateX: '70deg' }],
-  },
-
-  frontHeader: {
-    flexDirection: 'row',
+  content: {
+    flex: 1,
     alignItems: 'center',
-    justifyContent: 'space-between',
+    paddingTop: 60,
+    paddingHorizontal: 32,
   },
-  frontLogo: {
-    fontFamily: 'Poppins-SemiBold',
-    color: colors.white,
-    fontSize: 18,
-  },
-  frontBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(124,58,237,0.35)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-  },
-
-  frontAvatarWrap: {
-    marginTop: 18,
-    alignItems: 'flex-start',
-  },
-  frontAvatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
-  },
-
-  frontLines: {
-    marginTop: 10,
-  },
-  frontName: {
-    width: '72%',
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    marginBottom: 10,
-  },
-  frontRole: {
-    width: '56%',
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: 'rgba(167,139,250,0.35)',
-    marginBottom: 10,
-  },
-  frontMeta: {
-    width: '64%',
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-  },
-
-  frontWaves: {
-    position: 'absolute',
-    right: -10,
-    bottom: 24,
-    width: 130,
-    height: 120,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  waveRing: {
-    position: 'absolute',
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    opacity: 0.95,
-  },
-
-  ctaWrap: {
-    width: '100%',
-    marginTop: 18,
-    paddingBottom: 10,
-  },
-  ctaButton: {
-    width: '100%',
-    borderRadius: 16,
-    shadowColor: '#7C3AED',
-    shadowOpacity: 0.35,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 6,
-  },
-  ctaGradient: {
-    borderRadius: 16,
-    paddingVertical: 16,
-    paddingHorizontal: 18,
-    alignItems: 'center',
-  },
-  ctaText: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 16,
-    color: colors.white,
-  },
-
-  bottomRow: {
-    marginTop: 10,
+  dotsContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingBottom: 18,
+    marginBottom: 40,
   },
-  bottomText: {
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#D1D5DB',
+  },
+  dotActive: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.primary,
+  },
+  dotMedium: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.accent,
+  },
+  dotSmall: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: '#E5E7EB',
+  },
+  logoContainer: {
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  logoBox: {
+    width: 88,
+    height: 88,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 24,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    elevation: 12,
+  },
+  logoWifi: {
+    position: 'absolute',
+    right: 18,
+    top: 18,
+  },
+  brandName: {
+    fontFamily: 'Poppins-Bold',
+    fontSize: 52,
+    color: colors.textPrimary,
+  },
+  brandHighlight: {
+    color: colors.primary,
+  },
+  subtitle: {
+    marginTop: 12,
+    fontSize: 18,
+    color: colors.textSecondary,
+    fontFamily: 'Inter-Medium',
+  },
+  taglineContainer: {
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  tagline: {
+    fontFamily: 'Poppins-SemiBold',
+    fontSize: 28,
+    textAlign: 'center',
+    color: colors.textPrimary,
+  },
+  heroCardWrapper: {
+    marginTop: 20,
+    marginBottom: 50,
+  },
+  heroCard: {
+    width: 280,
+    height: 160,
+    borderRadius: 28,
+    padding: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.3,
+    shadowRadius: 20,
+    elevation: 12,
+  },
+  heroAvatar: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  heroLines: {
+    flex: 1,
+    marginLeft: 20,
+  },
+  heroLine: {
+    height: 10,
+    width: 100,
+    borderRadius: 5,
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    marginBottom: 10,
+  },
+  heroNfc: {
+    marginLeft: 10,
+  },
+  bottomSection: {
+    width: '100%',
+    marginTop: 'auto',
+    paddingBottom: 40,
+  },
+  getStartedButton: {
+    width: '100%',
+    height: 56,
+    borderRadius: 14,
+    overflow: 'hidden',
+    marginBottom: 20,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  gradientButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  getStartedText: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 16,
+    color: colors.white,
+  },
+  loginRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loginText: {
     fontFamily: 'Inter-Regular',
     fontSize: 14,
     color: colors.textSecondary,
   },
-  bottomLink: {
+  loginLink: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 14,
     color: colors.primary,
   },
 });
-
