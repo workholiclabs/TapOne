@@ -30,91 +30,98 @@ function firebaseUserToUser(firebaseUser: any): User {
 }
 
 export const firebaseAuth = {
-  signUp: async (
-    email: string,
-    password: string,
-    displayName: string
-  ): Promise<User> => {
-    const enabled = await ensureFirebase();
-    if (!enabled) {
-      const now = new Date().toISOString();
-      const mockUser: User = {
-        uid: `mock_${Date.now()}`,
-        email,
-        displayName,
-        photoURL: null,
-        phoneNumber: null,
-        createdAt: now,
-        updatedAt: now,
-        onboardingCompleted: false,
-      };
-      await setMockUser(mockUser);
-      return mockUser;
-    }
+ signUp: async (
+  email: string,
+  password: string,
+  displayName: string
+): Promise<User> => {
+  const enabled = await ensureFirebase();
 
-    const { createUserWithEmailAndPassword, updateProfile: fbUpdateProfile } = await import('firebase/auth');
-    const { doc, setDoc } = await import('firebase/firestore');
-    const config = await import('./config');
+  if (!enabled) {
+    throw new Error("Firebase is not configured.");
+  }
 
-    const userCredential = await createUserWithEmailAndPassword(config.auth, email, password);
-    await fbUpdateProfile(userCredential.user, { displayName });
+  const { createUserWithEmailAndPassword, updateProfile: fbUpdateProfile } =
+    await import("firebase/auth");
+  const { doc, setDoc } = await import("firebase/firestore");
+  const config = await import("./config");
+
+  try {
+    const userCredential = await createUserWithEmailAndPassword(
+      config.auth,
+      email.trim().toLowerCase(),
+      password
+    );
+
+    await fbUpdateProfile(userCredential.user, {
+      displayName,
+    });
 
     const user = firebaseUserToUser(userCredential.user);
-    await setDoc(doc(config.db, 'users', user.uid), {
+
+    await setDoc(doc(config.db, "users", user.uid), {
       ...user,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
 
     return user;
-  },
+  } catch (error: any) {
+    throw error;
+  }
+},
 
-  signIn: async (email: string, password: string): Promise<User> => {
-    const enabled = await ensureFirebase();
-    if (!enabled) {
-      const existing = await getMockUser();
-      if (existing && existing.email === email) {
-        return existing;
-      }
-      const now = new Date().toISOString();
-      const mockUser: User = {
-        uid: `mock_${Date.now()}`,
-        email,
-        displayName: email.split('@')[0],
-        photoURL: null,
-        phoneNumber: null,
-        createdAt: now,
-        updatedAt: now,
-        onboardingCompleted: false,
-      };
-      await setMockUser(mockUser);
-      return mockUser;
-    }
 
-    const { signInWithEmailAndPassword } = await import('firebase/auth');
-    const config = await import('./config');
+signIn: async (email: string, password: string): Promise<User> => {
+  const enabled = await ensureFirebase();
 
-    const userCredential = await signInWithEmailAndPassword(config.auth, email, password);
+  if (!enabled) {
+    throw new Error("Firebase is not configured.");
+  }
+
+  const { signInWithEmailAndPassword } = await import("firebase/auth");
+  const config = await import("./config");
+
+  try {
+    const userCredential = await signInWithEmailAndPassword(
+      config.auth,
+      email.trim().toLowerCase(),
+      password
+    );
+
     return firebaseUserToUser(userCredential.user);
-  },
+  } catch (error: any) {
+    switch (error.code) {
+      case "auth/invalid-credential":
+        throw new Error("Invalid email or password.");
+
+      case "auth/user-disabled":
+        throw new Error("Your account has been disabled.");
+
+      case "auth/too-many-requests":
+        throw new Error(
+          "Too many failed attempts. Please wait a few minutes and try again."
+        );
+
+      case "auth/network-request-failed":
+        throw new Error(
+          "No internet connection. Please check your internet."
+        );
+
+      default:
+        throw new Error("Unable to sign in. Please try again.");
+    }
+  }
+},
 
   signInWithGoogle: async (): Promise<User> => {
-    const enabled = await ensureFirebase();
-    if (!enabled) {
-      const now = new Date().toISOString();
-      const mockUser: User = {
-        uid: `mock_google_${Date.now()}`,
-        email: 'mock@gmail.com',
-        displayName: 'Mock Google User',
-        photoURL: null,
-        phoneNumber: null,
-        createdAt: now,
-        updatedAt: now,
-        onboardingCompleted: false,
-      };
-      await setMockUser(mockUser);
-      return mockUser;
-    }
+const enabled = await ensureFirebase();
+
+
+
+if (!enabled) {
+  throw new Error("Firebase is not configured.");
+}
 
     const { signInWithGoogle: googleSignIn } = await import('../../utils/googleAuth');
     const result = await googleSignIn();

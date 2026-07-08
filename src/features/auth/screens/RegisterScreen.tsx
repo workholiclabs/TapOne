@@ -62,31 +62,58 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
   }, [password, passwordStrength]);
 
   const validateForm = (): boolean => {
-    const result = registerSchema.safeParse({ displayName, email, password, confirmPassword });
+    const result = registerSchema.safeParse({
+      displayName,
+      email,
+      password,
+      confirmPassword,
+    });
+
+    console.log(result);
+
     if (!result.success) {
+      console.log(result.error.flatten());
+
       const fieldErrors: Record<string, string | undefined> = {};
+
       result.error.issues.forEach((issue) => {
-        const field = issue.path[0] as string;
-        fieldErrors[field] = issue.message;
+        console.log(issue.path[0], issue.message);
+        fieldErrors[issue.path[0] as string] = issue.message;
       });
+
       setErrors(fieldErrors);
       return false;
     }
+
     if (!agreedToTerms) {
-      setErrors({ terms: 'You must agree to the Terms & Privacy Policy' });
+      console.log("Terms not checked");
+      setErrors({ terms: "You must agree to the Terms & Privacy Policy" });
       return false;
     }
-    setErrors({});
+
     return true;
   };
 
   const handleRegister = async () => {
-    if (!validateForm()) return;
+    console.log("REGISTER CLICKED");
+
+    if (!validateForm()) {
+      console.log("Validation Failed");
+      return;
+    }
+
+    console.log("Validation Passed");
+
     setLoading(true);
+
     try {
+      console.log("Before signUp");
+
       await signUp(email, password, displayName);
-    } catch (error: any) {
-      setErrors({ general: error.message || 'Registration failed' });
+
+      console.log("After signUp");
+    } catch (e) {
+      console.log("REGISTER ERROR", e);
     } finally {
       setLoading(false);
     }
@@ -172,6 +199,21 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
                 clearError('password');
               }}
               error={errors.password}
+            />
+
+            <AppInput
+              label="Confirm Password"
+              placeholder="••••••••"
+              leftIcon="lock-closed-outline"
+              secureTextEntry={!showConfirmPassword}
+              rightIcon={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
+              onRightIconPress={() => setShowConfirmPassword(!showConfirmPassword)}
+              value={confirmPassword}
+              onChangeText={(text) => {
+                setConfirmPassword(text);
+                clearError('confirmPassword');
+              }}
+              error={errors.confirmPassword}
             />
 
             {password.length > 0 && passwordStrength && (

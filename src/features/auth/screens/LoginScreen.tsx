@@ -19,6 +19,7 @@ import { useResponsive } from '../../../core/hooks/useResponsive';
 import { AppInput } from '../../../components/ui/AppInput';
 import { AppButton } from '../../../components/ui/AppButton';
 import { loginSchema } from '../../../utils/validators';
+import { Alert } from "react-native";
 
 interface LoginScreenProps {
   navigation: any;
@@ -51,12 +52,50 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   };
 
   const handleLogin = async () => {
+    console.count("LOGIN BUTTON PRESSED");
     if (!validateForm()) return;
     setLoading(true);
     try {
       await signIn(email, password);
     } catch (error: any) {
-      setErrors({ email: error.message || 'Login failed' });
+      switch (error.code) {
+        case "auth/invalid-credential":
+          Alert.alert(
+            "Login Failed",
+            "The email or password you entered is incorrect."
+          );
+          break;
+
+        case "auth/invalid-email":
+          setErrors({
+            email: "Please enter a valid email address.",
+          });
+          break;
+
+        case "auth/user-disabled":
+          setErrors({
+            email: "This account has been disabled.",
+          });
+          break;
+
+        case "auth/too-many-requests":
+          setErrors({
+            email:
+              "Too many failed attempts. Please wait a few minutes and try again.",
+          });
+          break;
+
+        case "auth/network-request-failed":
+          setErrors({
+            email: "No internet connection.",
+          });
+          break;
+
+        default:
+          setErrors({
+            email: "Unable to sign in. Please try again.",
+          });
+      }
     } finally {
       setLoading(false);
     }
@@ -142,6 +181,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
               title="Login"
               onPress={handleLogin}
               loading={loading}
+              disabled={loading}
               fullWidth
             />
           </View>

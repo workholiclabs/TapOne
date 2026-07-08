@@ -17,7 +17,7 @@ export default function App() {
     async function prepare() {
       try {
         await Font.loadAsync({
-          'Poppins-Bold': require('./assets/fonts/Poppins-Bold.ttf'),
+          '700': require('./assets/fonts/700.ttf'),
           'Poppins-SemiBold': require('./assets/fonts/Poppins-SemiBold.ttf'),
           'Inter-Medium': require('./assets/fonts/Inter-Medium.ttf'),
           'Inter-Regular': require('./assets/fonts/Inter-Regular.ttf'),

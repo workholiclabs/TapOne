@@ -32,7 +32,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
         onPress: async () => {
           try {
             await signOut();
-          } catch {}
+          } catch { }
         },
       },
     ]);
