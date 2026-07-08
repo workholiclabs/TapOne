@@ -1,5 +1,12 @@
 import React, { useMemo, useState } from "react";
 import {
+  colors,
+  spacing,
+  radius,
+  shadows,
+  typography,
+} from "../../../theme";
+import {
   Image,
   SafeAreaView,
   ScrollView,
@@ -14,6 +21,7 @@ import { Ionicons } from "@expo/vector-icons";
 import ProfileImage from "../../../assets/images/profile.png";
 
 import { useCards } from "../../../core/hooks/useCards";
+import { AppCard } from "../../../components/ui";
 interface MyCardsScreenProps {
   navigation: any;
 }
@@ -125,11 +133,8 @@ contentContainerStyle={styles.content}
 {/* Card 1 */}
 {selectedTab === "all" ? (
   <>
-<TouchableOpacity
-  style={styles.card}
-  activeOpacity={0.82}
-  onPress={() => {}}
->
+<TouchableOpacity activeOpacity={0.82}>
+  <AppCard>
 
   <View style={styles.cardTop}>
 
@@ -214,12 +219,10 @@ contentContainerStyle={styles.content}
 
   </View>
 
+  </AppCard>
 </TouchableOpacity>
-<TouchableOpacity
-  style={styles.card}
-  activeOpacity={0.82}
-  onPress={() => {}}
->
+<TouchableOpacity activeOpacity={0.82}>
+  <AppCard>
 
   <View style={styles.cardTop}>
 
@@ -273,12 +276,10 @@ contentContainerStyle={styles.content}
   </View>
   
 
+  </AppCard>
 </TouchableOpacity>
-<TouchableOpacity
-  style={styles.card}
-  activeOpacity={0.82}
-  onPress={() => {}}
->
+<TouchableOpacity activeOpacity={0.82}>
+  <AppCard>
 
   <View style={styles.cardTop}>
 
@@ -333,6 +334,7 @@ contentContainerStyle={styles.content}
 
   </View>
 
+  </AppCard>
 </TouchableOpacity>
 </>
   ) : (
@@ -361,186 +363,176 @@ contentContainerStyle={styles.content}
 };
 
 const styles = StyleSheet.create({
-  container:{
-flex:1,
-backgroundColor:"#F8FAFC",
-},
-
-content: {
-  paddingHorizontal: 20,
-  paddingTop: 18,
-  paddingBottom: 40,
-},
-
-header:{
-flexDirection:"row",
-justifyContent:"space-between",
-alignItems:"center",
-marginBottom:26,
-},
-
-title:{
-fontSize:30,
-fontWeight:"700",
-color:"#111827",
-},
-
-headerIcons:{
-flexDirection:"row",
-alignItems:"center",
-},
-tabContainer: {
-  flexDirection: "row",
-  justifyContent: "space-around",
-  alignItems: "center",
-  marginBottom: 12,
-},
-
-activeTab: {
-  paddingBottom: 10,
-},
-
-inactiveTab: {
-  paddingBottom: 10,
-},
-
-activeTabText: {
-  fontSize: 15,
-  fontWeight: "700",
-  color: "#7C3AED",
-},
-
-inactiveTabText: {
-  fontSize: 15,
-  color: "#6B7280",
-},
-
-tabIndicator: {
-  width: 120,
-  height: 3,
-  borderRadius: 10,
-  backgroundColor: "#7C3AED",
-  marginBottom: 22,
-  marginLeft: 40,
-},
-card: {
-  backgroundColor: "#FFFFFF",
-  borderRadius: 20,
-  marginBottom: 18,
-
-  shadowColor: "#000",
-  shadowOpacity: 0.04,
-  shadowRadius: 10,
-  shadowOffset: {
-    width: 0,
-    height: 4,
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
   },
-  paddingVertical: 4,
-  elevation: 3,
-},
 
-cardTop: {
-  flexDirection: "row",
-  alignItems: "center",
-  padding: 18,
-},
+  content: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.section,
+  },
 
-leftBorder: {
-  width: 5,
-  height: 72,
-  backgroundColor: "#7C3AED",
-  borderRadius: 4,
-  marginRight: 14,
-},
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: spacing.xxl,
+  },
 
-profileImage: {
-  width: 58,
-  height: 58,
-  borderRadius: 29,
-  marginRight: 14,
-},
+  title: {
+    ...typography.h1,
+    color: colors.text,
+  },
 
-cardContent: {
-  flex: 1,
-},
+  headerIcons: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
 
-cardName: {
-  fontSize: 16,
-  fontWeight: "700",
-  color: "#111827",
-},
+  iconButton: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.round,
+    backgroundColor: colors.surface,
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: spacing.md,
+    ...shadows.sm,
+  },
 
-cardDesignation: {
-  marginTop: 3,
-  fontSize: 13,
-  color: "#6B7280",
-},
+  tabContainer: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+    alignItems: "center",
+    marginBottom: spacing.sm,
+  },
 
-cardCompany: {
-  marginTop: 2,
-  fontSize: 12,
-  color: "#9CA3AF",
-},
+  activeTab: {
+    paddingBottom: spacing.sm,
+  },
 
-liveBadge: {
-  backgroundColor: "#DCFCE7",
-  paddingHorizontal: 10,
-  paddingVertical: 4,
-  borderRadius: 999,
-},
+  inactiveTab: {
+    paddingBottom: spacing.sm,
+  },
 
-liveText: {
-  color: "#16A34A",
-  fontWeight: "600",
-  fontSize: 11,
-},
+  activeTabText: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.primary,
+  },
 
-cardFooter: {
-  flexDirection: "row",
-  paddingHorizontal: 22,
-  paddingBottom: 18,
-},
+  inactiveTabText: {
+    fontSize: 15,
+    color: colors.textSecondary,
+    fontWeight: "500",
+  },
 
-footerItem: {
-  flexDirection: "row",
-  alignItems: "center",
-  marginRight: 26,
-},
+  tabIndicator: {
+    width: 120,
+    height: 3,
+    borderRadius: radius.round,
+    backgroundColor: colors.primary,
+    marginBottom: spacing.xxl,
+    marginLeft: 40,
+  },
 
-footerText: {
-  marginLeft: 6,
-  color: "#6B7280",
-  fontSize: 12,
-},
-emptyState: {
-  alignItems: "center",
-  justifyContent: "center",
-  marginTop: 80,
-  paddingHorizontal: 30,
-},
+ 
 
-emptyTitle: {
-  marginTop: 18,
-  fontSize: 18,
-  fontWeight: "700",
-  color: "#111827",
-},
+  cardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: spacing.xl,
+  },
 
-emptySubtitle: {
-  marginTop: 8,
-  fontSize: 14,
-  color: "#6B7280",
-  textAlign: "center",
-  lineHeight: 22,
-},
-iconButton: {
-  width: 40,
-  height: 40,
-  borderRadius: 20,
-  backgroundColor: "#FFF",
-  justifyContent: "center",
-  alignItems: "center",
-  marginLeft: 12,
-  elevation: 2,
-},
-  });
+  leftBorder: {
+    width: 5,
+    height: 72,
+    backgroundColor: colors.primary,
+    borderRadius: radius.sm,
+    marginRight: spacing.lg,
+  },
+
+  profileImage: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    marginRight: spacing.lg,
+  },
+
+  cardContent: {
+    flex: 1,
+  },
+
+  cardName: {
+    ...typography.body,
+    fontWeight: "700",
+    color: colors.text,
+  },
+
+  cardDesignation: {
+    marginTop: 3,
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+
+  cardCompany: {
+    marginTop: 2,
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+
+  liveBadge: {
+    backgroundColor: "#DCFCE7",
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.round,
+  },
+
+  liveText: {
+    color: colors.success,
+    fontSize: 11,
+    fontWeight: "600",
+  },
+
+  cardFooter: {
+    flexDirection: "row",
+    paddingHorizontal: spacing.xxl,
+    paddingBottom: spacing.xl,
+  },
+
+  footerItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginRight: spacing.xxl,
+  },
+
+  footerText: {
+    marginLeft: 6,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+
+  emptyState: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 80,
+    paddingHorizontal: spacing.xxxl,
+  },
+
+  emptyTitle: {
+    marginTop: spacing.lg,
+    ...typography.title,
+    fontWeight: "700",
+    color: colors.text,
+  },
+
+  emptySubtitle: {
+    marginTop: spacing.sm,
+    ...typography.body,
+    color: colors.textSecondary,
+    textAlign: "center",
+    lineHeight: 22,
+  },
+});

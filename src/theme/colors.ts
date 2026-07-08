@@ -1,38 +1,31 @@
 export const colors = {
+  // Brand
   primary: "#7C3AED",
-  primaryLight: "#A78BFA",
   primaryDark: "#6D28D9",
-  primaryBg: "#F5F3FF",
+  primaryLight: "#A78BFA",
 
-  background: "#F9FAFB",
+  // Backgrounds
+  background: "#F8FAFC",
   surface: "#FFFFFF",
+  card: "#FFFFFF",
 
-  lavender: "#F3F0FF",
-  lavenderDark: "#E9E5F5",
-
-  border: "#E5E7EB",
-  borderLight: "#F3F4F6",
-
-  textPrimary: "#111827",
+  // Text
+  text: "#111827",
   textSecondary: "#6B7280",
   textMuted: "#9CA3AF",
-  textInverse: "#FFFFFF",
 
-  success: "#10B981",
-  successLight: "#D1FAE5",
+  // Borders
+  border: "#E5E7EB",
+  divider: "#F3F4F6",
+
+  // Status
+  success: "#16A34A",
   warning: "#F59E0B",
-  warningLight: "#FEF3C7",
-  error: "#EF4444",
-  errorLight: "#FEE2E2",
+  danger: "#EF4444",
+  info: "#2563EB",
 
-  shadow: "rgba(0,0,0,0.08)",
-  shadowDark: "rgba(0,0,0,0.15)",
-
-  overlay: "rgba(0,0,0,0.5)",
-
+  // Misc
   white: "#FFFFFF",
   black: "#000000",
   transparent: "transparent",
-} as const;
-
-export type ColorKey = keyof typeof colors;
+};

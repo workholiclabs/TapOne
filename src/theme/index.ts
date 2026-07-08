@@ -1,5 +1,5 @@
-export { colors } from './colors';
-export { spacing } from './spacing';
-export { radius } from './radius';
-export { shadows } from './shadows';
-export { typography } from './typography';
+export * from "./colors";
+export * from "./spacing";
+export * from "./radius";
+export * from "./shadows";
+export * from "./typography";
