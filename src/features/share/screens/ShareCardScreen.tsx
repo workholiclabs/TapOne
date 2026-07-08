@@ -6,8 +6,9 @@ import {
   ScrollView,
   TouchableOpacity,
   Share,
-  Modal,
+  Image,
   Dimensions,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,17 +27,19 @@ interface ShareCardScreenProps {
 }
 
 export const ShareCardScreen: React.FC<ShareCardScreenProps> = ({ navigation, route }) => {
-  const { cardId } = route.params || { cardId: 'card-1' };
+  const { cardId } = route.params || {};
   const { cards } = useCards();
   const [showQR, setShowQR] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const card = useMemo(() => cards.find((c) => c.id === cardId) || cards[0], [cards, cardId]);
+  const card = useMemo(() => cards.find((c) => c.id === cardId), [cards, cardId]);
   const cardLink = card ? formatCardUrl(card.slug) : 'https://tapone.app/preview';
+  const cardColor = card?.settings?.theme?.primaryColor || colors.primary;
+  const isGlass = card?.settings?.theme?.style === 'glass';
 
   const shareOptions = [
     { icon: 'qr-code-outline', label: 'QR Code', color: colors.primary, action: () => setShowQR(true) },
-    { icon: 'radio-outline', label: 'NFC Tap', color: '#10B981', action: () => {} },
+    { icon: 'radio-outline', label: 'NFC Tap', color: '#10B981', action: () => Alert.alert('NFC', 'Hold your phone near an NFC tag to share.') },
     { icon: 'link-outline', label: 'Copy Link', color: '#6366F1', action: () => handleCopyLink() },
     { icon: 'mail-outline', label: 'Email', color: '#F59E0B', action: () => handleNativeShare() },
     { icon: 'chatbubble-outline', label: 'Message', color: '#EC4899', action: () => handleNativeShare() },
@@ -50,9 +53,11 @@ export const ShareCardScreen: React.FC<ShareCardScreenProps> = ({ navigation, ro
   ];
 
   const handleCopyLink = async () => {
-    await Share.share({ message: cardLink });
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await Share.share({ message: cardLink });
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
   };
 
   const handleNativeShare = async () => {
@@ -60,10 +65,40 @@ export const ShareCardScreen: React.FC<ShareCardScreenProps> = ({ navigation, ro
       await Share.share({
         message: `Check out my profile: ${cardLink}`,
         url: cardLink,
-        title: card?.profile.name || 'My TapOne Card',
+        title: card?.profile?.name || 'My TapOne Card',
       });
     } catch {}
   };
+
+  if (!card) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+            <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Share Card</Text>
+          <View style={{ width: 44 }} />
+        </View>
+        <View style={styles.emptyContainer}>
+          <Ionicons name="card-outline" size={64} color={colors.lavender} />
+          <Text style={styles.emptyTitle}>No Card Found</Text>
+          <Text style={styles.emptySubtitle}>Create a card first to share it.</Text>
+          <TouchableOpacity
+            style={styles.createBtn}
+            onPress={() => navigation.navigate('Templates')}
+          >
+            <LinearGradient
+              colors={['#632CCE', '#7B42F6']}
+              style={styles.createBtnGradient}
+            >
+              <Text style={styles.createBtnText}>Create Card</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -77,18 +112,23 @@ export const ShareCardScreen: React.FC<ShareCardScreenProps> = ({ navigation, ro
         </View>
 
         <LinearGradient
-          colors={['#632CCE', '#966EE0']}
+          colors={[cardColor, cardColor + '99']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.previewCard}
         >
+          {isGlass && <View style={styles.glassOverlay} />}
           <View style={styles.previewContent}>
-            <View style={styles.avatar}>
-              <Ionicons name="person" size={40} color={colors.white} />
-            </View>
-            <Text style={styles.name}>{card?.profile.name || 'Your Name'}</Text>
-            <Text style={styles.role}>{card?.profile.jobTitle || 'Your Role'}</Text>
-            <Text style={styles.company}>{card?.profile.company || 'Your Company'}</Text>
+            {card.profile?.avatar ? (
+              <Image source={{ uri: card.profile.avatar }} style={styles.avatarImage} />
+            ) : (
+              <View style={styles.avatar}>
+                <Ionicons name="person" size={40} color={colors.white} />
+              </View>
+            )}
+            <Text style={styles.name}>{card.profile?.name || 'Your Name'}</Text>
+            <Text style={styles.role}>{card.profile?.jobTitle || 'Your Role'}</Text>
+            <Text style={styles.company}>{card.profile?.company || 'Your Company'}</Text>
           </View>
         </LinearGradient>
 
@@ -104,71 +144,42 @@ export const ShareCardScreen: React.FC<ShareCardScreenProps> = ({ navigation, ro
           ))}
         </View>
 
-        <View style={styles.linkCard}>
-          <Text style={styles.linkLabel}>Your Card Link</Text>
-          <View style={styles.linkRow}>
-            <Text style={styles.linkText} numberOfLines={1}>
-              {cardLink}
-            </Text>
-            <TouchableOpacity style={styles.copyButton} onPress={handleCopyLink}>
-              <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={18} color={copied ? colors.success : colors.primary} />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <Text style={styles.sectionTitle}>Share to Apps</Text>
-        <View style={styles.socialApps}>
+        <Text style={styles.sectionTitle}>Share on Social</Text>
+        <View style={styles.socialRow}>
           {socialApps.map((app, index) => (
-            <TouchableOpacity key={index} style={styles.socialApp}>
-              <View style={[styles.socialIcon, { backgroundColor: `${app.color}15` }]}>
-                <Ionicons name={app.icon as any} size={28} color={app.color} />
+            <TouchableOpacity key={index} style={styles.socialBtn} onPress={handleNativeShare}>
+              <View style={[styles.socialIcon, { backgroundColor: app.color + '15' }]}>
+                <Ionicons name={app.icon as any} size={24} color={app.color} />
               </View>
               <Text style={styles.socialLabel}>{app.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
-
-        <TouchableOpacity style={styles.shareAllButton} onPress={handleNativeShare}>
-          <LinearGradient
-            colors={['#632CCE', '#7B42F6']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.shareAllGradient}
-          >
-            <Ionicons name="share-outline" size={20} color={colors.white} />
-            <Text style={styles.shareAllText}>Share to All Contacts</Text>
-          </LinearGradient>
-        </TouchableOpacity>
       </ScrollView>
 
-      <Modal visible={showQR} transparent animationType="slide" onRequestClose={() => setShowQR(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Scan QR Code</Text>
-              <TouchableOpacity onPress={() => setShowQR(false)}>
-                <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+      {showQR && (
+        <View style={styles.qrModal}>
+          <View style={styles.qrContent}>
+            <TouchableOpacity style={styles.qrClose} onPress={() => setShowQR(false)}>
+              <Ionicons name="close" size={24} color={colors.textPrimary} />
+            </TouchableOpacity>
+            <Text style={styles.qrTitle}>Scan QR Code</Text>
+            <Text style={styles.qrSubtitle}>{card.profile?.name || 'My Card'}</Text>
+            <View style={styles.qrCodeWrap}>
+              <QRCode
+                value={cardLink}
+                size={200}
+                color={colors.textPrimary}
+                backgroundColor={colors.white}
+              />
             </View>
-            <View style={styles.qrContainer}>
-              <View style={styles.qrCard}>
-                <QRCode value={cardLink} size={200} backgroundColor={colors.white} color={colors.primaryDark} />
-              </View>
-            </View>
-            <Text style={styles.qrSubtext}>Point your camera to scan</Text>
-            <TouchableOpacity style={styles.qrCloseButton} onPress={() => setShowQR(false)}>
-              <LinearGradient
-                colors={['#632CCE', '#7B42F6']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.qrCloseGradient}
-              >
-                <Text style={styles.qrCloseText}>Done</Text>
-              </LinearGradient>
+            <Text style={styles.qrLink}>{cardLink}</Text>
+            <TouchableOpacity style={styles.qrCopyBtn} onPress={handleCopyLink}>
+              <Text style={styles.qrCopyText}>{copied ? 'Copied!' : 'Copy Link'}</Text>
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      )}
     </SafeAreaView>
   );
 };
@@ -180,7 +191,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingBottom: 100,
+    paddingBottom: 40,
   },
   header: {
     flexDirection: 'row',
@@ -205,68 +216,80 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   previewCard: {
-    borderRadius: 24,
-    padding: 28,
-    marginBottom: 28,
-    shadowColor: '#632CCE',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    elevation: 12,
+    borderRadius: 20,
+    padding: 24,
+    marginBottom: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  glassOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    borderRadius: 20,
   },
   previewContent: {
     alignItems: 'center',
   },
   avatar: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     backgroundColor: 'rgba(255,255,255,0.25)',
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 16,
+  },
+  avatarImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    marginBottom: 16,
     borderWidth: 3,
     borderColor: 'rgba(255,255,255,0.5)',
-    marginBottom: 16,
   },
   name: {
     fontFamily: 'Poppins-SemiBold',
-    fontSize: 24,
+    fontSize: 22,
     color: colors.white,
     marginBottom: 4,
   },
   role: {
-    fontFamily: 'Inter-Medium',
-    fontSize: 16,
-    color: 'rgba(255,255,255,0.9)',
+    fontFamily: 'Inter-Regular',
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.85)',
     marginBottom: 2,
   },
   company: {
     fontFamily: 'Inter-Regular',
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.75)',
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.7)',
   },
   sectionTitle: {
     fontFamily: 'Poppins-SemiBold',
     fontSize: 16,
     color: colors.textPrimary,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   shareOptions: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 28,
+    flexWrap: 'wrap',
+    gap: 12,
+    marginBottom: 24,
   },
   shareOption: {
     alignItems: 'center',
-    width: '18%',
+    width: (SCREEN_WIDTH - 64) / 5,
   },
   shareIcon: {
-    width: 56,
-    height: 56,
+    width: 52,
+    height: 52,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   shareLabel: {
     fontFamily: 'Inter-Medium',
@@ -274,140 +297,115 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
   },
-  linkCard: {
-    backgroundColor: colors.white,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 28,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  linkLabel: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginBottom: 10,
-  },
-  linkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.background,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  linkText: {
-    fontFamily: 'Inter-Medium',
-    fontSize: 14,
-    color: colors.primary,
-    flex: 1,
-    marginRight: 10,
-  },
-  copyButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: colors.lavender,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  socialApps: {
+  socialRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 28,
   },
-  socialApp: {
+  socialBtn: {
     alignItems: 'center',
     width: '22%',
   },
   socialIcon: {
-    width: 60,
-    height: 60,
+    width: 52,
+    height: 52,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   socialLabel: {
     fontFamily: 'Inter-Medium',
     fontSize: 11,
     color: colors.textSecondary,
-    textAlign: 'center',
   },
-  shareAllButton: {
-    borderRadius: 14,
-    overflow: 'hidden',
-  },
-  shareAllGradient: {
-    flexDirection: 'row',
+  qrModal: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0,0,0,0.5)',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 18,
-    gap: 10,
+    zIndex: 100,
   },
-  shareAllText: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 16,
-    color: colors.white,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  modalContent: {
-    backgroundColor: colors.white,
-    borderRadius: 24,
-    padding: 24,
-    width: SCREEN_WIDTH - 48,
-    alignItems: 'center',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    width: '100%',
-    marginBottom: 24,
-  },
-  modalTitle: {
-    fontFamily: 'Poppins-SemiBold',
-    fontSize: 18,
-    color: colors.textPrimary,
-  },
-  qrContainer: {
-    marginBottom: 20,
-  },
-  qrCard: {
+  qrContent: {
     backgroundColor: colors.white,
     borderRadius: 20,
     padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 4,
+    width: SCREEN_WIDTH - 60,
+    alignItems: 'center',
   },
-  qrSubtext: {
+  qrClose: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+  },
+  qrTitle: {
+    fontFamily: 'Poppins-SemiBold',
+    fontSize: 18,
+    color: colors.textPrimary,
+    marginBottom: 4,
+    marginTop: 8,
+  },
+  qrSubtitle: {
+    fontFamily: 'Inter-Regular',
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginBottom: 20,
+  },
+  qrCodeWrap: {
+    padding: 16,
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 16,
+  },
+  qrLink: {
+    fontFamily: 'Inter-Regular',
+    fontSize: 12,
+    color: colors.textMuted,
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  qrCopyBtn: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 32,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  qrCopyText: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 14,
+    color: colors.white,
+  },
+  emptyContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingBottom: 80,
+  },
+  emptyTitle: {
+    fontFamily: 'Poppins-SemiBold',
+    fontSize: 18,
+    color: colors.textPrimary,
+    marginTop: 16,
+    marginBottom: 6,
+  },
+  emptySubtitle: {
     fontFamily: 'Inter-Regular',
     fontSize: 14,
     color: colors.textSecondary,
     marginBottom: 24,
   },
-  qrCloseButton: {
-    width: '100%',
-    borderRadius: 14,
+  createBtn: {
+    borderRadius: 12,
     overflow: 'hidden',
   },
-  qrCloseGradient: {
-    alignItems: 'center',
-    paddingVertical: 16,
+  createBtnGradient: {
+    paddingHorizontal: 32,
+    paddingVertical: 14,
   },
-  qrCloseText: {
+  createBtnText: {
     fontFamily: 'Inter-SemiBold',
-    fontSize: 16,
+    fontSize: 15,
     color: colors.white,
   },
 });

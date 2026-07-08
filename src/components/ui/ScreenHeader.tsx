@@ -1,12 +1,13 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, Image } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, typography } from "../../theme";
 import { AppIconButton } from "./AppIconButton";
 
 interface ScreenHeaderProps {
-  title: string;
+  title?: string;
+  showLogo?: boolean;
   leftIcon?: keyof typeof Ionicons.glyphMap;
   onLeftPress?: () => void;
   rightIcon?: keyof typeof Ionicons.glyphMap;
@@ -16,6 +17,7 @@ interface ScreenHeaderProps {
 
 export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   title,
+  showLogo = false,
   leftIcon,
   onLeftPress,
   rightIcon,
@@ -48,9 +50,17 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
           )}
         </View>
 
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
+        {showLogo ? (
+          <Image
+            source={require("../../assets/tapit-logo.png")}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+        ) : (
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+        )}
 
         <View style={styles.side}>
           {rightIcon && onRightPress && (
@@ -84,6 +94,10 @@ const styles = StyleSheet.create({
   side: {
     width: 48,
     alignItems: "center",
+  },
+  logo: {
+    width: 100,
+    height: 34,
   },
   title: {
     ...typography.title,

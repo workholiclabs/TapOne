@@ -36,10 +36,7 @@ export const firebaseFirestore = {
       const docSnap = await getDoc(docRef);
       return docSnap.exists() ? (docSnap.data() as T) : null;
     } catch (error: any) {
-      if (error?.code === 'permission-denied' || error?.message?.includes('permissions')) {
-        return null;
-      }
-      console.error(`[Firestore] getDocument(${collectionName}/${docId}):`, error);
+      console.error(`[Firestore] getDocument(${collectionName}/${docId}) FAILED:`, error?.code, error?.message);
       throw error;
     }
   },
@@ -65,10 +62,7 @@ export const firebaseFirestore = {
         (d: any) => ({ id: d.id, ...d.data() }) as T
       );
     } catch (error: any) {
-      if (error?.code === 'permission-denied' || error?.message?.includes('permissions')) {
-        return [];
-      }
-      console.error(`[Firestore] getDocuments(${collectionName}):`, error);
+      console.error(`[Firestore] getDocuments(${collectionName}) FAILED:`, error?.code, error?.message);
       throw error;
     }
   },
@@ -93,17 +87,22 @@ export const firebaseFirestore = {
     try {
       const { doc, setDoc } = await import('firebase/firestore');
       const config = await import('./config');
+
+      console.log(`[Firestore] setDocument(${collectionName}/${docId})`);
+      console.log('[Firestore] config.db:', !!config.db);
+      console.log('[Firestore] config.auth:', !!config.auth);
+      console.log('[Firestore] config.auth.currentUser:', config.auth?.currentUser ? { uid: config.auth.currentUser.uid } : null);
+
       const docRef = doc(config.db, collectionName, docId);
       await setDoc(docRef, {
         ...data,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       });
+      console.log(`[Firestore] ✅ setDocument(${collectionName}/${docId}) SUCCESS`);
     } catch (error: any) {
-      if (error?.code === 'permission-denied' || error?.message?.includes('permissions')) {
-        return;
-      }
-      console.error(`[Firestore] setDocument(${collectionName}/${docId}):`, error);
+      console.error(`[Firestore] ❌ setDocument(${collectionName}/${docId}) FAILED:`, error?.code, error?.message);
+      console.error('[Firestore] Full error:', JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
       throw error;
     }
   },
@@ -136,10 +135,7 @@ export const firebaseFirestore = {
         updatedAt: new Date().toISOString(),
       } as any);
     } catch (error: any) {
-      if (error?.code === 'permission-denied' || error?.message?.includes('permissions')) {
-        return;
-      }
-      console.error(`[Firestore] updateDocument(${collectionName}/${docId}):`, error);
+      console.error(`[Firestore] updateDocument(${collectionName}/${docId}) FAILED:`, error?.code, error?.message);
       throw error;
     }
   },
@@ -159,10 +155,7 @@ export const firebaseFirestore = {
       const docRef = doc(config.db, collectionName, docId);
       await deleteDoc(docRef);
     } catch (error: any) {
-      if (error?.code === 'permission-denied' || error?.message?.includes('permissions')) {
-        return;
-      }
-      console.error(`[Firestore] deleteDocument(${collectionName}/${docId}):`, error);
+      console.error(`[Firestore] deleteDocument(${collectionName}/${docId}) FAILED:`, error?.code, error?.message);
       throw error;
     }
   },

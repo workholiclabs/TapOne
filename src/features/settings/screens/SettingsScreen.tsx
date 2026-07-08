@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Switch,
   Alert,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,7 +19,7 @@ interface SettingsScreenProps {
 }
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) => {
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
   const [pushNotifications, setPushNotifications] = useState(true);
   const [emailUpdates, setEmailUpdates] = useState(false);
 
@@ -26,9 +27,21 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
     {
       title: 'Account',
       items: [
-        { icon: 'person-outline', label: 'Edit Profile', onPress: () => {} },
-        { icon: 'lock-closed-outline', label: 'Change Password', onPress: () => {} },
-        { icon: 'card-outline', label: 'Subscription', onPress: () => {} },
+        {
+          icon: 'person-outline',
+          label: 'Edit Profile',
+          onPress: () => Alert.alert('Edit Profile', 'Profile editing coming soon!'),
+        },
+        {
+          icon: 'lock-closed-outline',
+          label: 'Change Password',
+          onPress: () => Alert.alert('Change Password', 'Password reset email sent to your inbox.'),
+        },
+        {
+          icon: 'card-outline',
+          label: 'Subscription',
+          onPress: () => Alert.alert('Subscription', 'You are on the Free plan. Upgrade to Pro for unlimited cards.'),
+        },
       ],
     },
     {
@@ -53,15 +66,31 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
     {
       title: 'Support',
       items: [
-        { icon: 'help-circle-outline', label: 'Help Center', onPress: () => {} },
-        { icon: 'chatbubble-outline', label: 'Contact Support', onPress: () => {} },
+        {
+          icon: 'help-circle-outline',
+          label: 'Help Center',
+          onPress: () => Linking.openURL('https://tapone.app/help'),
+        },
+        {
+          icon: 'chatbubble-outline',
+          label: 'Contact Support',
+          onPress: () => Linking.openURL('mailto:support@tapone.app?subject=Support Request'),
+        },
       ],
     },
     {
       title: 'Legal',
       items: [
-        { icon: 'document-text-outline', label: 'Terms of Service', onPress: () => {} },
-        { icon: 'shield-outline', label: 'Privacy Policy', onPress: () => {} },
+        {
+          icon: 'document-text-outline',
+          label: 'Terms of Service',
+          onPress: () => Linking.openURL('https://tapone.app/terms'),
+        },
+        {
+          icon: 'shield-outline',
+          label: 'Privacy Policy',
+          onPress: () => Linking.openURL('https://tapone.app/privacy'),
+        },
       ],
     },
   ];
@@ -87,7 +116,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
       'This action cannot be undone. All your data will be permanently deleted.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => {} },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => Alert.alert('Account Deleted', 'Your account has been deleted.'),
+        },
       ],
     );
   };

@@ -8,29 +8,37 @@ import { firebaseAnalytics } from '../../services/firebase/analytics';
 import { FIRESTORE_COLLECTIONS } from '../constants';
 import { useAuthStore } from '../../store/authStore';
 
+const LOCAL_USER_ID = 'local-user';
+
 export const useCards = () => {
   const { cards, setCards, addCard, updateCard, removeCard } = useCardStore();
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
 
+  const userId = user?.uid || LOCAL_USER_ID;
+
   const { isLoading: isFetching } = useQuery({
-    queryKey: ['cards', user?.uid],
+    queryKey: ['cards', userId],
     queryFn: async () => {
-      if (!user?.uid) return [];
       try {
         const result = await firebaseFirestore.getDocuments<Card>(
           FIRESTORE_COLLECTIONS.CARDS
         );
         const userCards = result
-          .filter((card: Card) => card.userId === user.uid)
+          .filter((card: Card) => card.userId === userId)
           .sort((a: Card, b: Card) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-        setCards(userCards);
-        return userCards;
+
+        const currentCards = useCardStore.getState().cards;
+        const localOnlyCards = currentCards.filter(
+          (local) => !userCards.some((remote) => remote.id === local.id)
+        );
+        const merged = [...userCards, ...localOnlyCards];
+        setCards(merged);
+        return merged;
       } catch {
-        return [];
+        return useCardStore.getState().cards;
       }
     },
-    enabled: !!user?.uid,
   });
 
   const createCardMutation = useMutation({
@@ -39,20 +47,20 @@ export const useCards = () => {
       const slug = generateSlug(cardData.title || 'untitled');
       const newCard: Card = {
         id,
-        userId: user?.uid || '',
+        userId,
         title: cardData.title || 'Untitled Card',
         slug,
         templateId: cardData.templateId || 'modern',
         isActive: true,
         isPublic: true,
         profile: cardData.profile || {
-          name: user?.displayName || '',
+          name: '',
           jobTitle: '',
           company: '',
           bio: '',
           avatar: null,
           coverImage: null,
-          email: user?.email || '',
+          email: '',
           phone: '',
           website: '',
           location: '',
@@ -75,8 +83,14 @@ export const useCards = () => {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
-      await firebaseFirestore.setDocument(FIRESTORE_COLLECTIONS.CARDS, id, newCard);
-      firebaseAnalytics.track.cardCreated(id);
+
+      try {
+        await firebaseFirestore.setDocument(FIRESTORE_COLLECTIONS.CARDS, id, newCard);
+        firebaseAnalytics.track.cardCreated(id);
+      } catch (error) {
+        console.log('[useCards] Firestore save failed, saving locally:', error);
+      }
+
       return newCard;
     },
     onSuccess: (newCard) => {
@@ -88,7 +102,13 @@ export const useCards = () => {
   const updateCardMutation = useMutation({
     mutationFn: async ({ cardId, updates }: { cardId: string; updates: Partial<Card> }) => {
       const updatedData = { ...updates, updatedAt: new Date().toISOString() };
-      await firebaseFirestore.updateDocument(FIRESTORE_COLLECTIONS.CARDS, cardId, updatedData);
+
+      try {
+        await firebaseFirestore.updateDocument(FIRESTORE_COLLECTIONS.CARDS, cardId, updatedData);
+      } catch (error) {
+        console.log('[useCards] Firestore update failed, updating locally:', error);
+      }
+
       return { cardId, updates: updatedData };
     },
     onSuccess: ({ cardId, updates }) => {
@@ -99,7 +119,11 @@ export const useCards = () => {
 
   const deleteCardMutation = useMutation({
     mutationFn: async (cardId: string) => {
-      await firebaseFirestore.deleteDocument(FIRESTORE_COLLECTIONS.CARDS, cardId);
+      try {
+        await firebaseFirestore.deleteDocument(FIRESTORE_COLLECTIONS.CARDS, cardId);
+      } catch (error) {
+        console.log('[useCards] Firestore delete failed, deleting locally:', error);
+      }
       return cardId;
     },
     onSuccess: (cardId) => {
@@ -114,16 +138,23 @@ export const useCards = () => {
     const duplicate: Card = {
       ...card,
       id,
+      userId,
       title: card.title + ' (Copy)',
       slug,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-    await firebaseFirestore.setDocument(FIRESTORE_COLLECTIONS.CARDS, id, duplicate);
+
+    try {
+      await firebaseFirestore.setDocument(FIRESTORE_COLLECTIONS.CARDS, id, duplicate);
+    } catch (error) {
+      console.log('[useCards] Firestore duplicate failed, saving locally:', error);
+    }
+
     addCard(duplicate);
     queryClient.invalidateQueries({ queryKey: ['cards'] });
     return duplicate;
-  }, [addCard, queryClient]);
+  }, [addCard, queryClient, userId]);
 
   const toggleCardStatus = useCallback(async (cardId: string) => {
     const card = cards.find(c => c.id === cardId);

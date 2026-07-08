@@ -14,6 +14,7 @@ import { colors } from '../../../theme/colors';
 import { templates } from '../../../data/templates';
 import { templateCategories } from '../../../constants/cardTemplates';
 import { CardTemplate } from '../../../types/card';
+import { useCardBuilder } from '../../cards/hooks/useCardBuilder';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = (SCREEN_WIDTH - 52) / 2;
@@ -34,6 +35,7 @@ const templateGradients: Record<string, [string, string]> = {
 export const TemplatesScreen: React.FC<TemplatesScreenProps> = ({ navigation }) => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
+  const builder = useCardBuilder();
 
   const filteredTemplates = useMemo(() => {
     if (selectedCategory === 'all') return templates;
@@ -42,6 +44,15 @@ export const TemplatesScreen: React.FC<TemplatesScreenProps> = ({ navigation }) 
 
   const getGradient = (template: CardTemplate): [string, string] => {
     return templateGradients[template.id] || [template.theme.primaryColor, colors.primaryLight];
+  };
+
+  const handleApplyTemplate = () => {
+    if (!selectedTemplate) return;
+    const template = templates.find((t) => t.id === selectedTemplate);
+    if (template) {
+      builder.applyTemplate(template);
+      navigation.navigate('EditCard', { cardId: undefined });
+    }
   };
 
   return (
@@ -128,6 +139,7 @@ export const TemplatesScreen: React.FC<TemplatesScreenProps> = ({ navigation }) 
           style={[styles.applyButton, !selectedTemplate && styles.applyButtonDisabled]}
           disabled={!selectedTemplate}
           activeOpacity={selectedTemplate ? 0.8 : 1}
+          onPress={handleApplyTemplate}
         >
           <LinearGradient
             colors={selectedTemplate ? ['#632CCE', '#7B42F6'] : [colors.border, colors.border]}
@@ -138,6 +150,14 @@ export const TemplatesScreen: React.FC<TemplatesScreenProps> = ({ navigation }) 
             <Ionicons name="color-wand-outline" size={20} color={colors.white} />
             <Text style={styles.applyText}>Apply Template</Text>
           </LinearGradient>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.skipButton}
+          activeOpacity={0.7}
+          onPress={() => navigation.navigate('EditCard', { cardId: undefined })}
+        >
+          <Text style={styles.skipText}>Create Without Template</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -309,5 +329,16 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-SemiBold',
     fontSize: 16,
     color: colors.white,
+  },
+  skipButton: {
+    alignItems: 'center',
+    paddingVertical: 16,
+    marginTop: 12,
+  },
+  skipText: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 14,
+    color: colors.textSecondary,
+    textDecorationLine: 'underline',
   },
 });

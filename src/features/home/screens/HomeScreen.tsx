@@ -6,6 +6,9 @@ import {
   ScrollView,
   TouchableOpacity,
   RefreshControl,
+  Linking,
+  Alert,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,8 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../../theme/colors';
 import { useAuth } from '../../../core/hooks/useAuth';
 import { useCards } from '../../../core/hooks/useCards';
-import { useResponsive } from '../../../core/hooks/useResponsive';
-import { formatNumber } from '../../../utils/formatters';
+import { AppHeader } from '../../../components/ui/AppHeader';
 
 interface HomeScreenProps {
   navigation: any;
@@ -22,15 +24,14 @@ interface HomeScreenProps {
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const { user } = useAuth();
-  const { cards, isLoading: cardsLoading } = useCards();
-  const { wp, fontScale } = useResponsive();
+  const { cards } = useCards();
   const [refreshing, setRefreshing] = useState(false);
 
   const activeCard = cards?.find((c) => c.isActive) || cards?.[0];
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1200);
+    setTimeout(() => setRefreshing(false), 1000);
   }, []);
 
   const getGreeting = () => {
@@ -40,12 +41,170 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     return 'Good evening,';
   };
 
+  const handleCall = () => {
+    const phone = activeCard?.profile?.phone;
+    if (phone) {
+      Linking.openURL(`tel:${phone}`);
+    } else {
+      Alert.alert('No Phone', 'Add a phone number to your card first.');
+    }
+  };
+
+  const handleEmail = () => {
+    const email = activeCard?.profile?.email || user?.email;
+    if (email) {
+      Linking.openURL(`mailto:${email}`);
+    } else {
+      Alert.alert('No Email', 'Add an email to your card first.');
+    }
+  };
+
+  const handleWebsite = () => {
+    const website = activeCard?.profile?.website;
+    if (website) {
+      Linking.openURL(website.startsWith('http') ? website : `https://${website}`);
+    } else {
+      Alert.alert('No Website', 'Add a website to your card first.');
+    }
+  };
+
+  const handleLocation = () => {
+    const location = activeCard?.profile?.location;
+    if (location) {
+      Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(location)}`);
+    } else {
+      Alert.alert('No Location', 'Add a location to your card first.');
+    }
+  };
+
   const quickActions = [
-    { icon: 'qr-code-outline', label: 'Share via QR', route: 'ShareCard' },
-    { icon: 'radio-outline', label: 'NFC Card', route: 'ShareCard' },
-    { icon: 'card-outline', label: 'My Cards', route: 'Cards' },
-    { icon: 'bar-chart-outline', label: 'Analytics', route: 'Leads' },
+    {
+      icon: 'card-outline',
+      label: 'Create Card',
+      color: colors.primary,
+      onPress: () => navigation.navigate('Templates'),
+    },
+    {
+      icon: 'share-outline',
+      label: 'Share Card',
+      color: '#7C3AED',
+      onPress: () => {
+        if (activeCard?.id) {
+          navigation.navigate('ShareCard', { cardId: activeCard.id });
+        } else {
+          Alert.alert('No Card', 'Create a card first to share it.');
+        }
+      },
+    },
+    {
+      icon: 'qr-code-outline',
+      label: 'Scan QR',
+      color: '#2563EB',
+      onPress: () => {
+        if (activeCard?.id) {
+          navigation.navigate('ShareCard', { cardId: activeCard.id });
+        } else {
+          Alert.alert('No Card', 'Create a card first.');
+        }
+      },
+    },
+    {
+      icon: 'radio-outline',
+      label: 'NFC Card',
+      color: '#059669',
+      onPress: () => {
+        if (activeCard?.id) {
+          navigation.navigate('ShareCard', { cardId: activeCard.id });
+        } else {
+          Alert.alert('No Card', 'Create a card first.');
+        }
+      },
+    },
   ];
+
+  const stats = [
+    { label: 'Cards', value: (cards?.length || 0).toString(), trend: activeCard ? 'Active' : 'Create one', up: !!activeCard },
+    { label: 'Social', value: (activeCard?.settings?.socials?.length || 0).toString(), trend: 'Links', up: true },
+    { label: 'NFC', value: activeCard?.settings?.enableNFC ? 'On' : 'Off', trend: 'Status', up: activeCard?.settings?.enableNFC },
+  ];
+
+  const renderCardPreview = () => {
+    const cardColor = activeCard?.settings?.theme?.primaryColor || colors.primary;
+    const isGlass = activeCard?.settings?.theme?.style === 'glass';
+
+    return (
+      <TouchableOpacity
+        activeOpacity={0.9}
+        style={styles.cardWrapper}
+        onPress={() => {
+          if (activeCard?.id) {
+            navigation.navigate('EditCard', { cardId: activeCard.id });
+          } else {
+            navigation.navigate('Templates');
+          }
+        }}
+      >
+        <LinearGradient
+          colors={[cardColor, cardColor + '99']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.mainCard}
+        >
+          {isGlass && <View style={styles.glassOverlay} />}
+          <View style={styles.cardTop}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardLabel}>My Card</Text>
+              <Text style={styles.cardTitle}>
+                {activeCard?.profile?.name || user?.displayName || 'Your Name'}
+              </Text>
+              <Text style={styles.cardSubtitle}>
+                {activeCard?.profile?.jobTitle || 'Product Designer'}
+              </Text>
+              {activeCard?.profile?.company ? (
+                <Text style={styles.cardCompany}>{activeCard.profile.company}</Text>
+              ) : null}
+            </View>
+            {activeCard?.profile?.avatar ? (
+              <Image source={{ uri: activeCard.profile.avatar }} style={styles.cardAvatarImage} />
+            ) : (
+              <View style={styles.cardAvatar}>
+                <Ionicons name="person" size={28} color={colors.white} />
+              </View>
+            )}
+          </View>
+
+          <View style={styles.cardActions}>
+            <TouchableOpacity style={styles.cardActionBtn} activeOpacity={0.7} onPress={handleCall}>
+              <Ionicons name="call" size={16} color={colors.white} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.cardActionBtn} activeOpacity={0.7} onPress={handleEmail}>
+              <Ionicons name="mail" size={16} color={colors.white} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.cardActionBtn} activeOpacity={0.7} onPress={handleWebsite}>
+              <Ionicons name="globe" size={16} color={colors.white} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.cardActionBtn} activeOpacity={0.7} onPress={handleLocation}>
+              <Ionicons name="location" size={16} color={colors.white} />
+            </TouchableOpacity>
+          </View>
+
+          <TouchableOpacity
+            style={styles.viewCardBtn}
+            activeOpacity={0.8}
+            onPress={() => {
+              if (activeCard?.id) {
+                navigation.navigate('ShareCard', { cardId: activeCard.id });
+              }
+            }}
+          >
+            <Text style={styles.viewCardText}>
+              {activeCard ? 'Share My Card' : 'Create Your First Card'}
+            </Text>
+          </TouchableOpacity>
+        </LinearGradient>
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -61,153 +220,62 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           />
         }
       >
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.menuButton} activeOpacity={0.7}>
-            <Ionicons name="menu" size={22} color={colors.textPrimary} />
-          </TouchableOpacity>
-          <Text style={styles.brandName}>
-            Tap<Text style={styles.brandHighlight}>One</Text>
-          </Text>
-          <TouchableOpacity style={styles.notificationButton} activeOpacity={0.7}>
-            <Ionicons name="notifications-outline" size={22} color={colors.textPrimary} />
-            <View style={styles.notificationDot} />
-          </TouchableOpacity>
-        </View>
+        <AppHeader />
 
         <View style={styles.greetingSection}>
           <Text style={styles.greeting}>{getGreeting()} 👋</Text>
-          <View style={styles.nameRow}>
-            <Text style={styles.userName}>{user?.displayName || 'User'}</Text>
-            <View style={styles.proBadge}>
-              <Text style={styles.proText}>Pro Plan</Text>
-            </View>
-          </View>
+          <Text style={styles.userName}>{user?.displayName || 'John'}</Text>
         </View>
 
-        <View style={styles.cardSection}>
-          <View style={styles.cardSectionHeader}>
-            <Text style={styles.sectionTitle}>Your Card</Text>
-            <View style={styles.activeBadge}>
-              <Text style={styles.activeText}>Active</Text>
-            </View>
-          </View>
+        {renderCardPreview()}
 
-          <LinearGradient
-            colors={['#632CCE', '#966EE0']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.mainCard}
-          >
-            <View style={styles.mainCardContent}>
-              <View style={styles.cardAvatarSection}>
-                <View style={styles.cardAvatar}>
-                  <Ionicons name="person" size={32} color={colors.white} />
-                </View>
-                <View style={styles.cardUserInfo}>
-                  <Text style={styles.cardUserName}>
-                    {activeCard?.profile?.name || user?.displayName || 'Your Name'}
-                  </Text>
-                  <Text style={styles.cardUserRole}>
-                    {activeCard?.profile?.jobTitle || 'Job Title'}
-                  </Text>
-                  <Text style={styles.cardUserCompany}>
-                    {activeCard?.profile?.company || 'Company'}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.cardActions}>
-                <TouchableOpacity style={styles.cardActionBtn} activeOpacity={0.7}>
-                  <Ionicons name="call" size={18} color={colors.white} />
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.cardActionBtn} activeOpacity={0.7}>
-                  <Ionicons name="mail" size={18} color={colors.white} />
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.cardActionBtn} activeOpacity={0.7}>
-                  <Ionicons name="globe" size={18} color={colors.white} />
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.cardActionBtn} activeOpacity={0.7}>
-                  <Ionicons name="location" size={18} color={colors.white} />
-                </TouchableOpacity>
-              </View>
-            </View>
-          </LinearGradient>
-        </View>
-
-        <View style={styles.actionButtons}>
-          <TouchableOpacity
-            style={styles.shareBtnWrapper}
-            activeOpacity={0.8}
-            onPress={() =>
-              navigation.navigate('ShareCard', { cardId: activeCard?.id || '' })
-            }
-          >
-            <LinearGradient
-              colors={['#632CCE', '#7B42F6']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.shareBtn}
-            >
-              <Ionicons name="share-outline" size={18} color={colors.white} />
-              <Text style={styles.shareBtnText}>Share Card</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.editBtn}
-            activeOpacity={0.8}
-            onPress={() =>
-              navigation.navigate('EditCard', { cardId: activeCard?.id || '' })
-            }
-          >
-            <Ionicons name="pencil-outline" size={18} color={colors.textPrimary} />
-            <Text style={styles.editBtnText}>Edit Card</Text>
-          </TouchableOpacity>
-        </View>
-
-        <Text style={[styles.sectionTitle, { marginBottom: 12 }]}>Quick Actions</Text>
+        <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Quick Actions</Text>
         <View style={styles.quickActions}>
           {quickActions.map((action, index) => (
             <TouchableOpacity
               key={index}
               style={styles.actionItem}
               activeOpacity={0.7}
-              onPress={() => {
-                if (action.route === 'ShareCard') {
-                  navigation.navigate('ShareCard', { cardId: activeCard?.id || '' });
-                } else {
-                  navigation.navigate(action.route);
-                }
-              }}
+              onPress={action.onPress}
             >
-              <View style={styles.actionIcon}>
-                <Ionicons name={action.icon as any} size={24} color={colors.primary} />
+              <View style={[styles.actionIcon, { backgroundColor: action.color + '15' }]}>
+                <Ionicons name={action.icon as any} size={22} color={action.color} />
               </View>
               <Text style={styles.actionLabel}>{action.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        <TouchableOpacity activeOpacity={0.9} style={styles.upgradeWrapper}>
-          <LinearGradient
-            colors={['#632CCE', '#A78BFA']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.upgradeCard}
-          >
-            <View style={styles.upgradeContent}>
-              <View style={styles.upgradeIconWrap}>
-                <Ionicons name="diamond" size={22} color={colors.white} />
-              </View>
-              <View style={styles.upgradeInfo}>
-                <Text style={styles.upgradeTitle}>Upgrade to Premium</Text>
-                <Text style={styles.upgradeSubtitle}>
-                  Unlock advanced features, premium templates & analytics
+        <View style={styles.analyticsHeader}>
+          <Text style={styles.sectionTitle}>Analytics Overview</Text>
+          <TouchableOpacity activeOpacity={0.7} onPress={() => navigation.navigate('Leads')}>
+            <Text style={styles.thisMonth}>This Month ▾</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.statsRow}>
+          {stats.map((stat, index) => (
+            <TouchableOpacity
+              key={index}
+              style={styles.statCard}
+              activeOpacity={0.7}
+              onPress={() => navigation.navigate('Leads')}
+            >
+              <Text style={styles.statLabel}>{stat.label}</Text>
+              <Text style={styles.statValue}>{stat.value}</Text>
+              <View style={styles.trendRow}>
+                <Ionicons
+                  name={stat.up ? 'arrow-up' : 'arrow-down'}
+                  size={12}
+                  color={stat.up ? colors.success : colors.error}
+                />
+                <Text style={[styles.trendText, { color: stat.up ? colors.success : colors.error }]}>
+                  {stat.trend}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.white} />
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
+            </TouchableOpacity>
+          ))}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -222,62 +290,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 120,
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 8,
-    marginBottom: 16,
-  },
-  menuButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  brandName: {
-    fontFamily: 'Poppins-Bold',
-    fontSize: 22,
-    color: colors.primary,
-  },
-  brandHighlight: {
-    color: colors.primary,
-  },
-  notificationButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  notificationDot: {
-    position: 'absolute',
-    top: 10,
-    right: 12,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.error,
-    borderWidth: 1.5,
-    borderColor: colors.white,
-  },
   greetingSection: {
     marginBottom: 20,
   },
@@ -285,107 +297,78 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-Regular',
     fontSize: 14,
     color: colors.textSecondary,
-    marginBottom: 4,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    marginBottom: 2,
   },
   userName: {
-    fontFamily: 'Poppins-SemiBold',
+    fontFamily: 'Poppins-Bold',
     fontSize: 24,
     color: colors.textPrimary,
   },
-  proBadge: {
-    backgroundColor: colors.lavender,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  proText: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 11,
-    color: colors.primary,
-  },
-  cardSection: {
-    marginBottom: 16,
-  },
-  cardSectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  sectionTitle: {
-    fontFamily: 'Poppins-SemiBold',
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  activeBadge: {
-    backgroundColor: colors.successLight,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  activeText: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 11,
-    color: colors.success,
-  },
-  mainCard: {
-    borderRadius: 24,
-    padding: 20,
-    minHeight: 180,
-    shadowColor: '#632CCE',
+  cardWrapper: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.2,
     shadowRadius: 16,
-    elevation: 10,
+    elevation: 8,
   },
-  mainCardContent: {
-    flex: 1,
-    justifyContent: 'space-between',
+  mainCard: {
+    padding: 20,
   },
-  cardAvatarSection: {
+  glassOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    borderRadius: 20,
+  },
+  cardTop: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 28,
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 20,
   },
-  cardAvatar: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: 'rgba(255,255,255,0.25)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.5)',
-    marginRight: 16,
+  cardLabel: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.7)',
+    marginBottom: 4,
   },
-  cardUserInfo: {
-    flex: 1,
-  },
-  cardUserName: {
+  cardTitle: {
     fontFamily: 'Poppins-SemiBold',
     fontSize: 20,
     color: colors.white,
     marginBottom: 2,
   },
-  cardUserRole: {
-    fontFamily: 'Inter-Medium',
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.9)',
-    marginBottom: 2,
-  },
-  cardUserCompany: {
+  cardSubtitle: {
     fontFamily: 'Inter-Regular',
     fontSize: 13,
-    color: 'rgba(255,255,255,0.75)',
+    color: 'rgba(255,255,255,0.8)',
+  },
+  cardCompany: {
+    fontFamily: 'Inter-Regular',
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.65)',
+    marginTop: 2,
+  },
+  cardAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardAvatarImage: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.5)',
   },
   cardActions: {
     flexDirection: 'row',
     justifyContent: 'space-around',
+    marginBottom: 16,
   },
   cardActionBtn: {
     width: 44,
@@ -395,44 +378,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionButtons: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 24,
-  },
-  shareBtnWrapper: {
-    flex: 1,
+  viewCardBtn: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
     borderRadius: 12,
-    overflow: 'hidden',
-  },
-  shareBtn: {
-    flexDirection: 'row',
+    paddingVertical: 12,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    gap: 6,
   },
-  shareBtnText: {
+  viewCardText: {
     fontFamily: 'Inter-SemiBold',
     fontSize: 14,
     color: colors.white,
   },
-  editBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.white,
-    paddingVertical: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: 6,
-  },
-  editBtnText: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 14,
+  sectionTitle: {
+    fontFamily: 'Poppins-SemiBold',
+    fontSize: 16,
     color: colors.textPrimary,
+    marginBottom: 12,
   },
   quickActions: {
     flexDirection: 'row',
@@ -447,15 +408,9 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 16,
-    backgroundColor: colors.lavender,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
-    shadowColor: '#632CCE',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
   },
   actionLabel: {
     fontFamily: 'Inter-Medium',
@@ -463,39 +418,48 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
   },
-  upgradeWrapper: {
-    borderRadius: 16,
-    overflow: 'hidden',
-  },
-  upgradeCard: {
-    padding: 16,
-  },
-  upgradeContent: {
+  analyticsHeader: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 12,
   },
-  upgradeIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
+  thisMonth: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 13,
+    color: colors.primary,
   },
-  upgradeInfo: {
+  statsRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  statCard: {
     flex: 1,
-    marginRight: 8,
+    backgroundColor: colors.white,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  upgradeTitle: {
-    fontFamily: 'Inter-SemiBold',
-    fontSize: 14,
-    color: colors.white,
-    marginBottom: 2,
-  },
-  upgradeSubtitle: {
+  statLabel: {
     fontFamily: 'Inter-Regular',
     fontSize: 12,
-    color: 'rgba(255,255,255,0.85)',
+    color: colors.textMuted,
+    marginBottom: 4,
+  },
+  statValue: {
+    fontFamily: 'Poppins-Bold',
+    fontSize: 20,
+    color: colors.textPrimary,
+    marginBottom: 4,
+  },
+  trendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  trendText: {
+    fontFamily: 'Inter-SemiBold',
+    fontSize: 11,
   },
 });

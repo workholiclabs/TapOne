@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../../theme/colors';
 import { Lead, LeadStatus, LEAD_STATUS_CONFIG } from '../../../types/leads';
+import { AppHeader } from '../../../components/ui/AppHeader';
 
 interface LeadsScreenProps {
   navigation: any;
@@ -328,21 +329,12 @@ export const LeadsScreen: React.FC<LeadsScreenProps> = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Leads</Text>
-        <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.iconButton} activeOpacity={0.6}>
-            <Ionicons name="filter-outline" size={20} color={colors.textPrimary} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.addButton}
-            onPress={() => setShowAddModal(true)}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="add" size={22} color={colors.white} />
-          </TouchableOpacity>
-        </View>
-      </View>
+      <AppHeader
+        showLogo={false}
+        title="Leads"
+        rightIcon="add-circle-outline"
+        onRightPress={() => setShowAddModal(true)}
+      />
 
       <View style={styles.statsRow}>
         {renderStatCard('Total', stats.total, colors.primary, 'people-outline')}
@@ -544,34 +536,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 8,
     marginBottom: 16,
-  },
-  headerTitle: {
-    fontFamily: 'Poppins-Bold',
-    fontSize: 28,
-    color: colors.textPrimary,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.white,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  addButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   statsRow: {
     flexDirection: 'row',

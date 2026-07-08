@@ -7,10 +7,10 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../../theme/colors';
 import { useAuth } from '../../../core/hooks/useAuth';
 import { useResponsive } from '../../../core/hooks/useResponsive';
@@ -46,6 +46,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const { signUp } = useAuth();
 
   const passwordStrength = useMemo(() => {
@@ -69,6 +70,10 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
         fieldErrors[field] = issue.message;
       });
       setErrors(fieldErrors);
+      return false;
+    }
+    if (!agreedToTerms) {
+      setErrors({ terms: 'You must agree to the Terms & Privacy Policy' });
       return false;
     }
     setErrors({});
@@ -102,18 +107,18 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <TouchableOpacity
-            style={[styles.backButton, { width: scale(40), height: scale(40), borderRadius: scale(20) }]}
-            onPress={() => navigation.goBack()}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="arrow-back" size={scale(22)} color={colors.textPrimary} />
-          </TouchableOpacity>
-
           <View style={styles.header}>
-            <Text style={[styles.title, { fontSize: fontScale(28) }]}>Create Account</Text>
-            <Text style={[styles.subtitle, { fontSize: fontScale(15) }]}>
-              Join TapOne today
+            <Image
+              source={require('../../../assets/tapit-logo.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
+          </View>
+
+          <View style={styles.welcomeSection}>
+            <Text style={[styles.title, { fontSize: fontScale(26) }]}>Create Account</Text>
+            <Text style={[styles.subtitle, { fontSize: fontScale(14) }]}>
+              Let's get started with your account
             </Text>
           </View>
 
@@ -127,7 +132,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
           <View style={styles.form}>
             <AppInput
               label="Full Name"
-              placeholder="Enter your full name"
+              placeholder="John Doe"
               leftIcon="person-outline"
               autoCapitalize="words"
               autoComplete="name"
@@ -141,7 +146,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
 
             <AppInput
               label="Email"
-              placeholder="Enter your email"
+              placeholder="you@example.com"
               leftIcon="mail-outline"
               keyboardType="email-address"
               autoCapitalize="none"
@@ -156,7 +161,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
 
             <AppInput
               label="Password"
-              placeholder="Create a password"
+              placeholder="••••••••"
               leftIcon="lock-closed-outline"
               secureTextEntry={!showPassword}
               rightIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
@@ -185,24 +190,26 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
               </View>
             )}
 
-            <AppInput
-              label="Confirm Password"
-              placeholder="Confirm your password"
-              leftIcon="lock-closed-outline"
-              secureTextEntry={!showConfirmPassword}
-              rightIcon={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
-              onRightIconPress={() => setShowConfirmPassword(!showConfirmPassword)}
-              value={confirmPassword}
-              onChangeText={(text) => {
-                setConfirmPassword(text);
-                clearError('confirmPassword');
-              }}
-              error={errors.confirmPassword}
-            />
+            <TouchableOpacity
+              style={styles.termsRow}
+              onPress={() => setAgreedToTerms(!agreedToTerms)}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.checkbox, agreedToTerms && styles.checkboxActive]}>
+                {agreedToTerms && <Ionicons name="checkmark" size={14} color={colors.white} />}
+              </View>
+              <Text style={styles.termsText}>
+                I agree to the{' '}
+                <Text style={styles.termsLink}>Terms</Text>
+                {' & '}
+                <Text style={styles.termsLink}>Privacy Policy</Text>
+              </Text>
+            </TouchableOpacity>
+            {errors.terms && <Text style={styles.termsError}>{errors.terms}</Text>}
 
             <View style={styles.buttonSpacer}>
               <AppButton
-                title="Create Account"
+                title="Sign Up"
                 onPress={handleRegister}
                 loading={loading}
                 fullWidth
@@ -210,12 +217,23 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
             </View>
           </View>
 
+          <View style={styles.socialRow}>
+            <TouchableOpacity style={styles.socialButton} activeOpacity={0.7}>
+              <Ionicons name="logo-google" size={20} color={colors.textPrimary} />
+              <Text style={styles.socialButtonText}>Google</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.socialButton} activeOpacity={0.7}>
+              <Ionicons name="logo-apple" size={22} color={colors.textPrimary} />
+              <Text style={styles.socialButtonText}>Apple</Text>
+            </TouchableOpacity>
+          </View>
+
           <View style={styles.footer}>
             <Text style={[styles.footerText, { fontSize: fontScale(14) }]}>
               Already have an account?{' '}
             </Text>
             <TouchableOpacity onPress={() => navigation.navigate('Login')} activeOpacity={0.7}>
-              <Text style={[styles.footerLink, { fontSize: fontScale(14) }]}>Sign In</Text>
+              <Text style={[styles.footerLink, { fontSize: fontScale(14) }]}>Login</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -227,7 +245,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.white,
   },
   flex: {
     flex: 1,
@@ -237,28 +255,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 40,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.lavender,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-  },
   header: {
-    marginTop: 32,
-    marginBottom: 32,
+    alignItems: 'center',
+    marginTop: 16,
+    marginBottom: 24,
+  },
+  logoImage: {
+    width: 140,
+    height: 48,
+  },
+  welcomeSection: {
+    marginBottom: 24,
   },
   title: {
     fontFamily: 'Poppins-Bold',
-    fontSize: 28,
+    fontSize: 26,
     color: colors.textPrimary,
     marginBottom: 8,
   },
   subtitle: {
     fontFamily: 'Inter-Regular',
-    fontSize: 15,
+    fontSize: 14,
     color: colors.textSecondary,
   },
   generalError: {
@@ -277,7 +294,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   form: {
-    marginBottom: 24,
+    marginBottom: 16,
   },
   strengthContainer: {
     flexDirection: 'row',
@@ -302,8 +319,66 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginLeft: 8,
   },
+  termsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+    gap: 10,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  termsText: {
+    fontFamily: 'Inter-Regular',
+    fontSize: 13,
+    color: colors.textSecondary,
+    flex: 1,
+  },
+  termsLink: {
+    fontFamily: 'Inter-SemiBold',
+    color: colors.primary,
+  },
+  termsError: {
+    fontFamily: 'Inter-Regular',
+    fontSize: 12,
+    color: colors.error,
+    marginBottom: 8,
+    marginLeft: 30,
+  },
   buttonSpacer: {
     marginTop: 8,
+  },
+  socialRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 24,
+  },
+  socialButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.white,
+    height: 52,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    gap: 8,
+  },
+  socialButtonText: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 14,
+    color: colors.textPrimary,
   },
   footer: {
     flexDirection: 'row',

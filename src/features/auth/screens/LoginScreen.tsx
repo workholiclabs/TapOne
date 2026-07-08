@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -83,25 +84,25 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <TouchableOpacity
-            style={[styles.backButton, { width: scale(40), height: scale(40), borderRadius: scale(20) }]}
-            onPress={() => navigation.goBack()}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="arrow-back" size={scale(22)} color={colors.textPrimary} />
-          </TouchableOpacity>
-
           <View style={styles.header}>
-            <Text style={[styles.title, { fontSize: fontScale(28) }]}>Welcome Back</Text>
-            <Text style={[styles.subtitle, { fontSize: fontScale(15) }]}>
-              Sign in to continue
+            <Image
+              source={require('../../../assets/tapit-logo.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
+          </View>
+
+          <View style={styles.welcomeSection}>
+            <Text style={[styles.title, { fontSize: fontScale(26) }]}>Welcome Back 👋</Text>
+            <Text style={[styles.subtitle, { fontSize: fontScale(14) }]}>
+              Login to continue to your account
             </Text>
           </View>
 
           <View style={styles.form}>
             <AppInput
               label="Email"
-              placeholder="Enter your email"
+              placeholder="you@example.com"
               leftIcon="mail-outline"
               keyboardType="email-address"
               autoCapitalize="none"
@@ -116,7 +117,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
 
             <AppInput
               label="Password"
-              placeholder="Enter your password"
+              placeholder="••••••••"
               leftIcon="lock-closed-outline"
               secureTextEntry={!showPassword}
               rightIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
@@ -138,7 +139,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
             </TouchableOpacity>
 
             <AppButton
-              title="Sign In"
+              title="Login"
               onPress={handleLogin}
               loading={loading}
               fullWidth
@@ -151,17 +152,23 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
             <View style={styles.dividerLine} />
           </View>
 
-          <TouchableOpacity
-            style={styles.socialButton}
-            onPress={handleGoogleLogin}
-            activeOpacity={0.7}
-            disabled={googleLoading}
-          >
-            <Ionicons name="logo-google" size={20} color={colors.textPrimary} />
-            <Text style={styles.socialButtonText}>
-              {googleLoading ? 'Signing in...' : 'Continue with Google'}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.socialRow}>
+            <TouchableOpacity
+              style={styles.socialButton}
+              onPress={handleGoogleLogin}
+              activeOpacity={0.7}
+              disabled={googleLoading}
+            >
+              <Ionicons name="logo-google" size={20} color={colors.textPrimary} />
+              <Text style={styles.socialButtonText}>
+                {googleLoading ? '...' : 'Google'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.socialButton} activeOpacity={0.7}>
+              <Ionicons name="logo-apple" size={22} color={colors.textPrimary} />
+              <Text style={styles.socialButtonText}>Apple</Text>
+            </TouchableOpacity>
+          </View>
 
           <View style={styles.footer}>
             <Text style={[styles.footerText, { fontSize: fontScale(14) }]}>
@@ -180,7 +187,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.white,
   },
   flex: {
     flex: 1,
@@ -190,28 +197,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 40,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.lavender,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-  },
   header: {
-    marginTop: 32,
+    alignItems: 'center',
+    marginTop: 16,
+    marginBottom: 32,
+  },
+  logoImage: {
+    width: 140,
+    height: 48,
+  },
+  welcomeSection: {
     marginBottom: 32,
   },
   title: {
     fontFamily: 'Poppins-Bold',
-    fontSize: 28,
+    fontSize: 26,
     color: colors.textPrimary,
     marginBottom: 8,
   },
   subtitle: {
     fontFamily: 'Inter-Regular',
-    fontSize: 15,
+    fontSize: 14,
     color: colors.textSecondary,
   },
   form: {
@@ -239,21 +245,26 @@ const styles = StyleSheet.create({
   },
   dividerText: {
     fontFamily: 'Inter-Regular',
-    fontSize: 13,
+    fontSize: 12,
     color: colors.textMuted,
     marginHorizontal: 16,
   },
+  socialRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 32,
+  },
   socialButton: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.white,
     height: 52,
     borderRadius: 14,
     borderWidth: 1.5,
     borderColor: colors.border,
-    gap: 10,
-    marginBottom: 24,
+    gap: 8,
   },
   socialButtonText: {
     fontFamily: 'Inter-Medium',

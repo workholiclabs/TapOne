@@ -57,6 +57,17 @@ export interface CardSectionItem {
   image?: string;
 }
 
+export interface CardLink {
+  id: string;
+  type: string;
+  url: string;
+}
+
+export interface CardSocial {
+  platform: string;
+  url: string;
+}
+
 export interface CardSettings {
   theme: CardTheme;
   domain?: string;
@@ -64,6 +75,8 @@ export interface CardSettings {
   enableNFC: boolean;
   enableQR: boolean;
   enableLink: boolean;
+  links?: CardLink[];
+  socials?: CardSocial[];
 }
 
 export interface CardTheme {
@@ -71,7 +84,7 @@ export interface CardTheme {
   backgroundColor: string;
   textColor: string;
   fontFamily: string;
-  style: 'modern' | 'minimal' | 'bold' | 'creative';
+  style: 'modern' | 'minimal' | 'bold' | 'creative' | 'rounded' | 'square' | 'glass';
 }
 
 export interface CardView {
