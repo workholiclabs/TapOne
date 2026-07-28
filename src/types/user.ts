@@ -24,7 +24,7 @@ export interface SocialLinks {
   tiktok?: string;
 }
 
-export type SubscriptionTier = 'free' | 'pro' | 'enterprise';
+export type SubscriptionTier = 'free' | 'pro';
 
 export interface UserProfile extends User {
   cardCount: number;

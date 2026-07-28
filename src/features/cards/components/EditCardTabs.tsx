@@ -6,16 +6,18 @@ import {
   StyleSheet,
 } from "react-native";
 
+type EditCardTab = 'info' | 'design' | 'links' | 'social' | 'more';
+
 interface Props {
-  activeTab: string;
-  setActiveTab: (tab: any) => void;
+  activeTab: EditCardTab;
+  setActiveTab: (tab: EditCardTab) => void;
 }
 
 export const EditCardTabs: React.FC<Props> = ({
   activeTab,
   setActiveTab,
 }) => {
-  const tabs = [
+  const tabs: EditCardTab[] = [
     "info",
     "design",
     "links",

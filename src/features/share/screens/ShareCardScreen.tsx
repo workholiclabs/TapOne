@@ -8,22 +8,27 @@ import {
   Share,
   Image,
   Dimensions,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import QRCode from 'react-native-qrcode-svg';
+import * as Clipboard from 'expo-clipboard';
 
 import { colors } from '../../../theme/colors';
 import { useCards } from '../../../core/hooks/useCards';
 import { formatCardUrl } from '../../../utils/formatters';
+import { trackCardShare } from '../../../services/analyticsService';
+import { QR_THEMES, getErrorCorrectionWithLogo, generateQRValue } from '../../../services/qrService';
+import { shareToSocial, SharePlatform } from '../../../services/sharingService';
+
+import type { RootStackNavProp, RootStackRouteProp } from '../../../core/navigation/types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface ShareCardScreenProps {
-  navigation: any;
-  route: any;
+  navigation: RootStackNavProp<'ShareCard'>;
+  route: RootStackRouteProp<'ShareCard'>;
 }
 
 export const ShareCardScreen: React.FC<ShareCardScreenProps> = ({ navigation, route }) => {
@@ -31,6 +36,7 @@ export const ShareCardScreen: React.FC<ShareCardScreenProps> = ({ navigation, ro
   const { cards } = useCards();
   const [showQR, setShowQR] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [qrTheme, setQrTheme] = useState<'light' | 'dark' | 'brand' | 'neon'>('brand');
 
   const card = useMemo(() => cards.find((c) => c.id === cardId), [cards, cardId]);
   const cardLink = card ? formatCardUrl(card.slug) : 'https://tapone.app/preview';
@@ -39,24 +45,27 @@ export const ShareCardScreen: React.FC<ShareCardScreenProps> = ({ navigation, ro
 
   const shareOptions = [
     { icon: 'qr-code-outline', label: 'QR Code', color: colors.primary, action: () => setShowQR(true) },
-    { icon: 'radio-outline', label: 'NFC Tap', color: '#10B981', action: () => Alert.alert('NFC', 'Hold your phone near an NFC tag to share.') },
+    { icon: 'radio-outline', label: 'NFC Tap', color: '#10B981', action: () => { if (card) { trackCardShare({ cardId: card.id, userId: card.userId, method: 'nfc' }).catch(() => {}); } } },
     { icon: 'link-outline', label: 'Copy Link', color: '#6366F1', action: () => handleCopyLink() },
     { icon: 'mail-outline', label: 'Email', color: '#F59E0B', action: () => handleNativeShare() },
     { icon: 'chatbubble-outline', label: 'Message', color: '#EC4899', action: () => handleNativeShare() },
   ];
 
-  const socialApps = [
-    { icon: 'logo-whatsapp', label: 'WhatsApp', color: '#25D366' },
-    { icon: 'logo-linkedin', label: 'LinkedIn', color: '#0A66C2' },
-    { icon: 'logo-twitter', label: 'Twitter', color: '#1DA1F2' },
-    { icon: 'logo-instagram', label: 'Instagram', color: '#E4405F' },
+  const socialApps: { icon: string; label: string; color: string; platform: SharePlatform }[] = [
+    { icon: 'logo-whatsapp', label: 'WhatsApp', color: '#25D366', platform: 'whatsapp' },
+    { icon: 'logo-linkedin', label: 'LinkedIn', color: '#0A66C2', platform: 'linkedin' },
+    { icon: 'logo-twitter', label: 'Twitter', color: '#1DA1F2', platform: 'twitter' },
+    { icon: 'logo-instagram', label: 'Instagram', color: '#E4405F', platform: 'instagram' },
   ];
 
   const handleCopyLink = async () => {
     try {
-      await Share.share({ message: cardLink });
+      await Clipboard.setStringAsync(cardLink);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+      if (card) {
+        trackCardShare({ cardId: card.id, userId: card.userId, method: 'link' }).catch(() => {});
+      }
     } catch {}
   };
 
@@ -67,7 +76,15 @@ export const ShareCardScreen: React.FC<ShareCardScreenProps> = ({ navigation, ro
         url: cardLink,
         title: card?.profile?.name || 'My TapOne Card',
       });
+      if (card) {
+        trackCardShare({ cardId: card.id, userId: card.userId, method: 'link' }).catch(() => {});
+      }
     } catch {}
+  };
+
+  const handleSocialShare = async (platform: SharePlatform) => {
+    if (!card) return;
+    await shareToSocial(platform, cardLink, card.id, card.userId);
   };
 
   if (!card) {
@@ -147,7 +164,7 @@ export const ShareCardScreen: React.FC<ShareCardScreenProps> = ({ navigation, ro
         <Text style={styles.sectionTitle}>Share on Social</Text>
         <View style={styles.socialRow}>
           {socialApps.map((app, index) => (
-            <TouchableOpacity key={index} style={styles.socialBtn} onPress={handleNativeShare}>
+            <TouchableOpacity key={index} style={styles.socialBtn} onPress={() => handleSocialShare(app.platform)}>
               <View style={[styles.socialIcon, { backgroundColor: app.color + '15' }]}>
                 <Ionicons name={app.icon as any} size={24} color={app.color} />
               </View>
@@ -165,12 +182,40 @@ export const ShareCardScreen: React.FC<ShareCardScreenProps> = ({ navigation, ro
             </TouchableOpacity>
             <Text style={styles.qrTitle}>Scan QR Code</Text>
             <Text style={styles.qrSubtitle}>{card.profile?.name || 'My Card'}</Text>
-            <View style={styles.qrCodeWrap}>
+
+            <View style={styles.qrThemeRow}>
+              {(Object.keys(QR_THEMES) as Array<keyof typeof QR_THEMES>).map((themeName) => (
+                <TouchableOpacity
+                  key={themeName}
+                  style={[
+                    styles.qrThemeBtn,
+                    {
+                      backgroundColor: QR_THEMES[themeName].bg,
+                      borderColor: qrTheme === themeName ? colors.primary : colors.border,
+                    },
+                  ]}
+                  onPress={() => setQrTheme(themeName)}
+                >
+                  <View
+                    style={[
+                      styles.qrThemeDot,
+                      { backgroundColor: QR_THEMES[themeName].fg },
+                    ]}
+                  />
+                  <Text style={[styles.qrThemeLabel, { color: qrTheme === themeName ? colors.primary : colors.textSecondary }]}>
+                    {themeName}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <View style={[styles.qrCodeWrap, { backgroundColor: QR_THEMES[qrTheme].bg }]}>
               <QRCode
                 value={cardLink}
                 size={200}
-                color={colors.textPrimary}
-                backgroundColor={colors.white}
+                color={QR_THEMES[qrTheme].fg}
+                backgroundColor={QR_THEMES[qrTheme].bg}
+                ecl={getErrorCorrectionWithLogo('H')}
               />
             </View>
             <Text style={styles.qrLink}>{cardLink}</Text>
@@ -348,7 +393,32 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-Regular',
     fontSize: 14,
     color: colors.textSecondary,
+    marginBottom: 16,
+  },
+  qrThemeRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 12,
     marginBottom: 20,
+  },
+  qrThemeBtn: {
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 2,
+    minWidth: 60,
+  },
+  qrThemeDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    marginBottom: 4,
+  },
+  qrThemeLabel: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 10,
+    textTransform: 'capitalize',
   },
   qrCodeWrap: {
     padding: 16,

@@ -1,4 +1,7 @@
-import { Platform } from 'react-native';
+import { FirebaseApp } from 'firebase/app';
+import { Auth } from 'firebase/auth';
+import { Firestore } from 'firebase/firestore';
+import { FirebaseStorage } from 'firebase/storage';
 
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -15,18 +18,16 @@ const isConfigured =
   !!firebaseConfig.authDomain &&
   !!firebaseConfig.projectId;
 
-let app: any = null;
-let auth: any = null;
-let db: any = null;
-let storage: any = null;
+let app: FirebaseApp | null = null;
+let auth: Auth | null = null;
+let db: Firestore | null = null;
+let storage: FirebaseStorage | null = null;
 
 async function initializeFirebase(): Promise<boolean> {
   if (!isConfigured) {
-    console.error('[Firebase] NOT CONFIGURED — env vars missing:', {
-      apiKey: !!firebaseConfig.apiKey,
-      authDomain: !!firebaseConfig.authDomain,
-      projectId: !!firebaseConfig.projectId,
-    });
+    if (__DEV__) {
+      console.warn('[Firebase] Not configured — env vars missing');
+    }
     return false;
   }
   if (app) return true;
@@ -38,43 +39,25 @@ async function initializeFirebase(): Promise<boolean> {
     const { getFirestore } = await import('firebase/firestore');
     const { getStorage } = await import('firebase/storage');
 
-    console.log('[Firebase] Initializing app...');
     app = initializeApp(firebaseConfig);
-    console.log('[Firebase] app:', !!app, 'name:', app?.name);
 
     const getReactNativePersistence = (authModule as any).getReactNativePersistence;
-    console.log('[Firebase] getReactNativePersistence available:', !!getReactNativePersistence);
-    console.log('[Firebase] AsyncStorage type:', typeof AsyncStorage);
 
     if (getReactNativePersistence) {
-      console.log('[Firebase] Using initializeAuth with getReactNativePersistence...');
       const persistence = getReactNativePersistence(AsyncStorage);
-      console.log('[Firebase] persistence object:', !!persistence);
       auth = authModule.initializeAuth(app, { persistence });
     } else {
-      console.log('[Firebase] Using getAuth(app)...');
       auth = authModule.getAuth(app);
     }
-
-    console.log('[Firebase] auth:', !!auth, 'type:', typeof auth);
-    console.log('[Firebase] auth.currentUser:', auth?.currentUser);
-    console.log('[Firebase] auth.currentUser?.uid:', auth?.currentUser?.uid);
 
     db = getFirestore(app);
     storage = getStorage(app);
 
-    console.log('[Firebase] db:', !!db);
-    console.log('[Firebase] storage:', !!storage);
-    console.log('[Firebase] ✅ Initialization SUCCESS');
-
     return true;
-  } catch (error: any) {
-    console.error('[Firebase] ❌ Initialization FAILED');
-    console.error('[Firebase] Error name:', error?.name);
-    console.error('[Firebase] Error message:', error?.message);
-    console.error('[Firebase] Error code:', error?.code);
-    console.error('[Firebase] Error stack:', error?.stack);
-    console.error('[Firebase] Full error:', JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
+  } catch (error) {
+    if (__DEV__) {
+      console.error('[Firebase] Initialization failed:', error);
+    }
     app = null;
     auth = null;
     db = null;
@@ -99,28 +82,30 @@ export async function ensureFirebase(): Promise<boolean> {
 }
 
 export async function printDiagnostics(): Promise<void> {
+  if (!__DEV__) return;
   try {
-    console.log('');
-    console.log('═══════════════════════════════════════════════');
-    console.log('  FIREBASE DIAGNOSTICS');
-    console.log('═══════════════════════════════════════════════');
-    console.log('Platform.OS:', Platform.OS);
-    console.log('isConfigured:', isConfigured);
-    console.log('firebaseConfig.projectId:', firebaseConfig.projectId);
-    console.log('ensureFirebase() result:', await ensureFirebase());
-    console.log('app:', !!app, app?.name);
-    console.log('auth:', !!auth, typeof auth);
-    console.log('auth?.currentUser:', auth?.currentUser ? { uid: auth.currentUser.uid, email: auth.currentUser.email } : null);
-    console.log('auth?.currentUser?.uid:', auth?.currentUser?.uid);
-    console.log('db:', !!db);
-    console.log('storage:', !!storage);
-    console.log('═══════════════════════════════════════════════');
-    console.log('');
-  } catch (e: any) {
-    console.error('[Diagnostics] Failed:', e?.message);
+    const configured = await ensureFirebase();
+    console.log('[Firebase] configured:', configured);
+  } catch (e: unknown) {
+    console.error('[Firebase] Diagnostics failed:', e instanceof Error ? e.message : e);
   }
 }
 
 export const isFirebaseEnabled = isConfigured;
+
+export function getAuthInstance(): Auth {
+  if (!auth) throw new Error('Firebase Auth not initialized. Call ensureFirebase() first.');
+  return auth;
+}
+
+export function getFirestoreInstance(): Firestore {
+  if (!db) throw new Error('Firebase Firestore not initialized. Call ensureFirebase() first.');
+  return db;
+}
+
+export function getStorageInstance(): FirebaseStorage {
+  if (!storage) throw new Error('Firebase Storage not initialized. Call ensureFirebase() first.');
+  return storage;
+}
 
 export { app, auth, db, storage, firebaseConfig };

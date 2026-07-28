@@ -8,6 +8,7 @@ import {
   TextInput,
   FlatList,
   Modal,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,109 +16,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../../theme/colors';
 import { Lead, LeadStatus, LEAD_STATUS_CONFIG } from '../../../types/leads';
 import { AppHeader } from '../../../components/ui/AppHeader';
+import { useAuth } from '../../../core/hooks/useAuth';
+import { useLeads, useCreateLead } from '../hooks/useLeads';
+import { useLeadStore } from '../../../store/leadStore';
+import { leadFormSchema } from '../../../services/leadValidation';
+import type { BottomTabNavProp } from '../../../core/navigation/types';
 
 interface LeadsScreenProps {
-  navigation: any;
+  navigation: BottomTabNavProp<'Leads'>;
 }
 
-const MOCK_LEADS: Lead[] = [
-  {
-    id: '1',
-    cardId: 'card-1',
-    userId: 'user-1',
-    name: 'Sarah Kim',
-    email: 'sarah@techcorp.com',
-    phone: '+1 555-0123',
-    company: 'TechCorp',
-    jobTitle: 'CTO',
-    status: 'interested',
-    notes: 'Met at the AI conference. Very interested in our enterprise plan.',
-    tags: ['enterprise', 'ai'],
-    source: 'qr',
-    timeline: [
-      { id: 't1', type: 'note', content: 'Initial contact via QR scan', createdAt: '2026-07-06T10:00:00Z' },
-      { id: 't2', type: 'status_change', content: 'Status changed to Interested', createdAt: '2026-07-07T14:30:00Z' },
-    ],
-    createdAt: '2026-07-06T10:00:00Z',
-    updatedAt: '2026-07-07T14:30:00Z',
-  },
-  {
-    id: '2',
-    cardId: 'card-1',
-    userId: 'user-1',
-    name: 'Mike Rodriguez',
-    email: 'mike@startupxyz.io',
-    phone: '+1 555-0456',
-    company: 'StartupXYZ',
-    jobTitle: 'Founder',
-    status: 'new',
-    notes: '',
-    tags: ['startup'],
-    source: 'nfc',
-    timeline: [
-      { id: 't3', type: 'contact', content: 'NFC card tap', createdAt: '2026-07-08T09:15:00Z' },
-    ],
-    createdAt: '2026-07-08T09:15:00Z',
-    updatedAt: '2026-07-08T09:15:00Z',
-  },
-  {
-    id: '3',
-    cardId: 'card-1',
-    userId: 'user-1',
-    name: 'Lisa Chen',
-    email: 'lisa@designlab.co',
-    company: 'DesignLab',
-    jobTitle: 'Lead Designer',
-    status: 'negotiation',
-    notes: 'Discussed pricing. Follow up on Monday.',
-    tags: ['design', 'agency'],
-    source: 'link',
-    timeline: [
-      { id: 't4', type: 'note', content: 'Sent pricing details', createdAt: '2026-07-05T11:00:00Z' },
-      { id: 't5', type: 'follow_up', content: 'Scheduled follow-up for Monday', createdAt: '2026-07-07T16:00:00Z' },
-    ],
-    createdAt: '2026-07-05T11:00:00Z',
-    updatedAt: '2026-07-07T16:00:00Z',
-  },
-  {
-    id: '4',
-    cardId: 'card-1',
-    userId: 'user-1',
-    name: 'James Brown',
-    email: 'james@bigcorp.com',
-    company: 'BigCorp',
-    jobTitle: 'VP Sales',
-    status: 'converted',
-    notes: 'Signed up for Pro plan.',
-    tags: ['enterprise', 'pro'],
-    source: 'manual',
-    timeline: [
-      { id: 't6', type: 'status_change', content: 'Status changed to Converted', createdAt: '2026-07-03T09:00:00Z' },
-    ],
-    createdAt: '2026-07-01T10:00:00Z',
-    updatedAt: '2026-07-03T09:00:00Z',
-  },
-  {
-    id: '5',
-    cardId: 'card-1',
-    userId: 'user-1',
-    name: 'Anna Wright',
-    email: 'anna@oldco.com',
-    company: 'OldCo',
-    jobTitle: 'Director',
-    status: 'lost',
-    notes: 'Went with competitor.',
-    tags: [],
-    source: 'other',
-    timeline: [
-      { id: 't7', type: 'status_change', content: 'Status changed to Lost', createdAt: '2026-06-28T15:00:00Z' },
-    ],
-    createdAt: '2026-06-25T10:00:00Z',
-    updatedAt: '2026-06-28T15:00:00Z',
-  },
-];
-
-const FILTER_OPTIONS: { key: string; label: string }[] = [
+const FILTER_OPTIONS: { key: LeadStatus | 'all'; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'new', label: 'New' },
   { key: 'interested', label: 'Interested' },
@@ -166,73 +75,83 @@ const formatTimeAgo = (dateString: string): string => {
 };
 
 export const LeadsScreen: React.FC<LeadsScreenProps> = ({ navigation }) => {
-  const [leads, setLeads] = useState<Lead[]>(MOCK_LEADS);
-  const [activeFilter, setActiveFilter] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [expandedLeadId, setExpandedLeadId] = useState<string | null>(null);
+  const { user } = useAuth();
+  const { activeFilter, searchQuery, expandedLeadId, setActiveFilter, setSearchQuery, toggleExpandedLead } = useLeadStore();
+  const { data: leadsData, isLoading } = useLeads(user?.uid, { status: activeFilter === 'all' ? undefined : activeFilter });
+  const createLeadMutation = useCreateLead(user?.uid);
   const [showAddModal, setShowAddModal] = useState(false);
   const [newLeadName, setNewLeadName] = useState('');
   const [newLeadEmail, setNewLeadEmail] = useState('');
   const [newLeadPhone, setNewLeadPhone] = useState('');
   const [newLeadCompany, setNewLeadCompany] = useState('');
   const [newLeadNotes, setNewLeadNotes] = useState('');
-  const [newLeadSource, setNewLeadSource] = useState('manual');
+  const [newLeadSource, setNewLeadSource] = useState<Lead['source']>('manual');
+  const [validationError, setValidationError] = useState('');
 
-  const filteredLeads = leads.filter((lead) => {
-    const matchesFilter = activeFilter === 'all' || lead.status === activeFilter;
+  const leads = leadsData?.leads ?? [];
+
+  const filteredLeads = leads.filter((lead: Lead) => {
     const matchesSearch =
       searchQuery === '' ||
       lead.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       lead.company?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       lead.email.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesFilter && matchesSearch;
+    return matchesSearch;
   });
 
   const stats = {
     total: leads.length,
-    new: leads.filter((l) => l.status === 'new').length,
-    converted: leads.filter((l) => l.status === 'converted').length,
-    lost: leads.filter((l) => l.status === 'lost').length,
+    new: leads.filter((l: Lead) => l.status === 'new').length,
+    converted: leads.filter((l: Lead) => l.status === 'converted').length,
+    lost: leads.filter((l: Lead) => l.status === 'lost').length,
   };
 
-  const toggleExpand = useCallback((id: string) => {
-    setExpandedLeadId((prev) => (prev === id ? null : id));
-  }, []);
+  const handleAddLead = useCallback(async () => {
+    const result = leadFormSchema.safeParse({
+      name: newLeadName,
+      email: newLeadEmail,
+      phone: newLeadPhone,
+      company: newLeadCompany,
+      notes: newLeadNotes,
+      source: newLeadSource,
+    });
 
-  const handleAddLead = () => {
-    if (!newLeadName.trim()) return;
-    const lead: Lead = {
-      id: Date.now().toString(),
-      cardId: 'card-1',
-      userId: 'user-1',
-      name: newLeadName.trim(),
-      email: newLeadEmail.trim(),
-      phone: newLeadPhone.trim() || undefined,
-      company: newLeadCompany.trim() || undefined,
-      status: 'new',
-      notes: newLeadNotes.trim(),
-      tags: [],
-      source: newLeadSource as Lead['source'],
-      timeline: [
-        {
-          id: `t${Date.now()}`,
-          type: 'note',
-          content: 'Lead created manually',
-          createdAt: new Date().toISOString(),
-        },
-      ],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    setLeads((prev) => [lead, ...prev]);
-    setShowAddModal(false);
-    setNewLeadName('');
-    setNewLeadEmail('');
-    setNewLeadPhone('');
-    setNewLeadCompany('');
-    setNewLeadNotes('');
-    setNewLeadSource('manual');
-  };
+    if (!result.success) {
+      setValidationError(result.error.issues[0].message);
+      return;
+    }
+
+    setValidationError('');
+
+    try {
+      const activeCardId = user?.uid ?? 'default';
+      await createLeadMutation.mutateAsync({
+        cardId: activeCardId,
+        name: result.data.name,
+        email: result.data.email,
+        phone: result.data.phone || undefined,
+        company: result.data.company || undefined,
+        notes: result.data.notes,
+        source: result.data.source,
+      });
+      setShowAddModal(false);
+      setNewLeadName('');
+      setNewLeadEmail('');
+      setNewLeadPhone('');
+      setNewLeadCompany('');
+      setNewLeadNotes('');
+      setNewLeadSource('manual');
+    } catch {
+      setValidationError('Failed to create lead. Please try again.');
+    }
+  }, [newLeadName, newLeadEmail, newLeadPhone, newLeadCompany, newLeadNotes, newLeadSource, createLeadMutation, user?.uid]);
+
+  const handleLeadPress = useCallback(
+    (lead: Lead) => {
+      navigation.navigate('LeadDetail', { leadId: lead.id });
+    },
+    [navigation]
+  );
 
   const renderStatCard = (label: string, value: number, color: string, icon: string) => (
     <View style={styles.miniStatCard}>
@@ -251,7 +170,7 @@ export const LeadsScreen: React.FC<LeadsScreenProps> = ({ navigation }) => {
     return (
       <TouchableOpacity
         style={styles.leadCard}
-        onPress={() => toggleExpand(item.id)}
+        onPress={() => handleLeadPress(item)}
         activeOpacity={0.7}
       >
         <View style={styles.leadRow}>
@@ -380,7 +299,11 @@ export const LeadsScreen: React.FC<LeadsScreenProps> = ({ navigation }) => {
         ))}
       </ScrollView>
 
-      {filteredLeads.length > 0 ? (
+      {isLoading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : filteredLeads.length > 0 ? (
         <FlatList
           data={filteredLeads}
           renderItem={renderLeadCard}
@@ -427,13 +350,22 @@ export const LeadsScreen: React.FC<LeadsScreenProps> = ({ navigation }) => {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
+              {validationError ? (
+                <View style={styles.errorContainer}>
+                  <Text style={styles.errorText}>{validationError}</Text>
+                </View>
+              ) : null}
+
               <Text style={styles.inputLabel}>Name *</Text>
               <TextInput
                 style={styles.input}
                 placeholder="Full name"
                 placeholderTextColor={colors.textMuted}
                 value={newLeadName}
-                onChangeText={setNewLeadName}
+                onChangeText={(text) => {
+                  setNewLeadName(text);
+                  if (validationError) setValidationError('');
+                }}
               />
 
               <Text style={styles.inputLabel}>Email</Text>
@@ -486,7 +418,7 @@ export const LeadsScreen: React.FC<LeadsScreenProps> = ({ navigation }) => {
                       styles.sourcePill,
                       newLeadSource === source.key && styles.sourcePillActive,
                     ]}
-                    onPress={() => setNewLeadSource(source.key)}
+                    onPress={() => setNewLeadSource(source.key as Lead['source'])}
                     activeOpacity={0.7}
                   >
                     <Text
@@ -528,6 +460,11 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   header: {
     flexDirection: 'row',
@@ -890,5 +827,16 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-SemiBold',
     fontSize: 16,
     color: colors.white,
+  },
+  errorContainer: {
+    backgroundColor: colors.errorLight,
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 12,
+  },
+  errorText: {
+    fontFamily: 'Inter-Medium',
+    fontSize: 13,
+    color: colors.error,
   },
 });

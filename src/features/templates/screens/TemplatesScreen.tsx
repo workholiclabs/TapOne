@@ -15,12 +15,13 @@ import { templates } from '../../../data/templates';
 import { templateCategories } from '../../../constants/cardTemplates';
 import { CardTemplate } from '../../../types/card';
 import { useCardBuilder } from '../../cards/hooks/useCardBuilder';
+import type { RootStackNavProp } from '../../../core/navigation/types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = (SCREEN_WIDTH - 52) / 2;
 
 interface TemplatesScreenProps {
-  navigation: any;
+  navigation: RootStackNavProp<'Templates'>;
 }
 
 const templateGradients: Record<string, [string, string]> = {

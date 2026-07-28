@@ -1,5 +1,6 @@
 import { appStorage } from '../../utils/storage';
 import { ensureFirebase } from './config';
+import type { QueryConstraint, DocumentData } from 'firebase/firestore';
 
 const MOCK_COLLECTIONS: Record<string, Record<string, unknown>> = {};
 
@@ -32,18 +33,20 @@ export const firebaseFirestore = {
     try {
       const { doc, getDoc } = await import('firebase/firestore');
       const config = await import('./config');
-      const docRef = doc(config.db, collectionName, docId);
+      const docRef = doc(config.getFirestoreInstance(), collectionName, docId);
       const docSnap = await getDoc(docRef);
       return docSnap.exists() ? (docSnap.data() as T) : null;
-    } catch (error: any) {
-      console.error(`[Firestore] getDocument(${collectionName}/${docId}) FAILED:`, error?.code, error?.message);
+    } catch (error: unknown) {
+      if (__DEV__) {
+        console.error(`[Firestore] getDocument(${collectionName}/${docId}) failed:`, (error as { code?: string })?.code);
+      }
       throw error;
     }
   },
 
   getDocuments: async <T>(
     collectionName: string,
-    constraints: any[] = []
+    constraints: QueryConstraint[] = []
   ): Promise<T[]> => {
     const enabled = await ensureFirebase();
     if (!enabled) {
@@ -56,13 +59,15 @@ export const firebaseFirestore = {
     try {
       const { collection, query, getDocs } = await import('firebase/firestore');
       const config = await import('./config');
-      const q = query(collection(config.db, collectionName), ...constraints);
+      const q = query(collection(config.getFirestoreInstance(), collectionName), ...constraints);
       const querySnapshot = await getDocs(q);
       return querySnapshot.docs.map(
-        (d: any) => ({ id: d.id, ...d.data() }) as T
+        (d) => ({ id: d.id, ...d.data() }) as T
       );
-    } catch (error: any) {
-      console.error(`[Firestore] getDocuments(${collectionName}) FAILED:`, error?.code, error?.message);
+    } catch (error: unknown) {
+      if (__DEV__) {
+        console.error(`[Firestore] getDocuments(${collectionName}) failed:`, (error as { code?: string })?.code);
+      }
       throw error;
     }
   },
@@ -87,22 +92,16 @@ export const firebaseFirestore = {
     try {
       const { doc, setDoc } = await import('firebase/firestore');
       const config = await import('./config');
-
-      console.log(`[Firestore] setDocument(${collectionName}/${docId})`);
-      console.log('[Firestore] config.db:', !!config.db);
-      console.log('[Firestore] config.auth:', !!config.auth);
-      console.log('[Firestore] config.auth.currentUser:', config.auth?.currentUser ? { uid: config.auth.currentUser.uid } : null);
-
-      const docRef = doc(config.db, collectionName, docId);
+      const docRef = doc(config.getFirestoreInstance(), collectionName, docId);
       await setDoc(docRef, {
         ...data,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       });
-      console.log(`[Firestore] ✅ setDocument(${collectionName}/${docId}) SUCCESS`);
-    } catch (error: any) {
-      console.error(`[Firestore] ❌ setDocument(${collectionName}/${docId}) FAILED:`, error?.code, error?.message);
-      console.error('[Firestore] Full error:', JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
+    } catch (error: unknown) {
+      if (__DEV__) {
+        console.error(`[Firestore] setDocument(${collectionName}/${docId}) failed:`, (error as { code?: string })?.code);
+      }
       throw error;
     }
   },
@@ -129,13 +128,15 @@ export const firebaseFirestore = {
     try {
       const { doc, updateDoc } = await import('firebase/firestore');
       const config = await import('./config');
-      const docRef = doc(config.db, collectionName, docId);
+      const docRef = doc(config.getFirestoreInstance(), collectionName, docId);
       await updateDoc(docRef, {
         ...data,
         updatedAt: new Date().toISOString(),
-      } as any);
-    } catch (error: any) {
-      console.error(`[Firestore] updateDocument(${collectionName}/${docId}) FAILED:`, error?.code, error?.message);
+      } as DocumentData);
+    } catch (error: unknown) {
+      if (__DEV__) {
+        console.error(`[Firestore] updateDocument(${collectionName}/${docId}) failed:`, (error as { code?: string })?.code);
+      }
       throw error;
     }
   },
@@ -152,10 +153,12 @@ export const firebaseFirestore = {
     try {
       const { doc, deleteDoc } = await import('firebase/firestore');
       const config = await import('./config');
-      const docRef = doc(config.db, collectionName, docId);
+      const docRef = doc(config.getFirestoreInstance(), collectionName, docId);
       await deleteDoc(docRef);
-    } catch (error: any) {
-      console.error(`[Firestore] deleteDocument(${collectionName}/${docId}) FAILED:`, error?.code, error?.message);
+    } catch (error: unknown) {
+      if (__DEV__) {
+        console.error(`[Firestore] deleteDocument(${collectionName}/${docId}) failed:`, (error as { code?: string })?.code);
+      }
       throw error;
     }
   },
@@ -180,9 +183,46 @@ export const firebaseFirestore = {
         import('firebase/firestore').then(({ doc, onSnapshot }) => {
           import('./config').then((config) => {
             if (!cancelled) {
-              const docRef = doc(config.db, collectionName, docId);
-              unsubscribe = onSnapshot(docRef, (docSnap: any) => {
+              const docRef = doc(config.getFirestoreInstance(), collectionName, docId);
+              unsubscribe = onSnapshot(docRef, (docSnap) => {
                 callback(docSnap.exists() ? (docSnap.data() as T) : null);
+              });
+            }
+          });
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  },
+
+  subscribeToCollection: <T>(
+    collectionName: string,
+    constraints: QueryConstraint[],
+    callback: (data: T[]) => void
+  ): (() => void) => {
+    let unsubscribe: (() => void) | null = null;
+    let cancelled = false;
+
+    getMockCollection(collectionName).then((col) => {
+      if (!cancelled) {
+        callback(Object.entries(col).map(([id, data]) => ({ id, ...(data as Record<string, unknown>) }) as T));
+      }
+    });
+
+    ensureFirebase().then((enabled) => {
+      if (enabled && !cancelled) {
+        import('firebase/firestore').then(({ collection, query, onSnapshot }) => {
+          import('./config').then((config) => {
+            if (!cancelled) {
+              const coll = collection(config.getFirestoreInstance(), collectionName);
+              const q = query(coll, ...constraints);
+              unsubscribe = onSnapshot(q, (querySnap) => {
+                const results = querySnap.docs.map((d) => ({ id: d.id, ...d.data() }) as T);
+                callback(results);
               });
             }
           });

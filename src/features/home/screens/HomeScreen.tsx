@@ -16,15 +16,18 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../../theme/colors';
 import { useAuth } from '../../../core/hooks/useAuth';
 import { useCards } from '../../../core/hooks/useCards';
+import { useDashboard } from '../../../core/hooks/useDashboard';
 import { AppHeader } from '../../../components/ui/AppHeader';
+import type { BottomTabNavProp } from '../../../core/navigation/types';
 
 interface HomeScreenProps {
-  navigation: any;
+  navigation: BottomTabNavProp<'Home'>;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const { user } = useAuth();
   const { cards } = useCards();
+  const { data: dashboard } = useDashboard(user?.uid);
   const [refreshing, setRefreshing] = useState(false);
 
   const activeCard = cards?.find((c) => c.isActive) || cards?.[0];
@@ -123,9 +126,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   ];
 
   const stats = [
-    { label: 'Cards', value: (cards?.length || 0).toString(), trend: activeCard ? 'Active' : 'Create one', up: !!activeCard },
-    { label: 'Social', value: (activeCard?.settings?.socials?.length || 0).toString(), trend: 'Links', up: true },
-    { label: 'NFC', value: activeCard?.settings?.enableNFC ? 'On' : 'Off', trend: 'Status', up: activeCard?.settings?.enableNFC },
+    { label: 'Cards', value: (dashboard?.totalCards ?? cards?.length ?? 0).toString(), trend: activeCard ? 'Active' : 'Create one', up: !!activeCard },
+    { label: 'Views', value: (dashboard?.totalViews ?? 0).toString(), trend: 'Total', up: true },
+    { label: 'Leads', value: (dashboard?.totalLeads ?? 0).toString(), trend: 'Total', up: true },
   ];
 
   const renderCardPreview = () => {

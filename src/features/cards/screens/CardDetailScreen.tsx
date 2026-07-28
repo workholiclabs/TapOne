@@ -14,10 +14,11 @@ import { colors } from '../../../theme/colors';
 import { useCards } from '../../../core/hooks/useCards';
 import { formatNumber } from '../../../utils/formatters';
 import { SocialLinks } from '../../../types/user';
+import type { RootStackNavProp, RootStackRouteProp } from '../../../core/navigation/types';
 
 interface CardDetailScreenProps {
-  navigation: any;
-  route: any;
+  navigation: RootStackNavProp<'CardDetail'>;
+  route: RootStackRouteProp<'CardDetail'>;
 }
 
 export const CardDetailScreen: React.FC<CardDetailScreenProps> = ({

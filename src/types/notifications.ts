@@ -9,7 +9,18 @@ export interface Notification {
   createdAt: string;
 }
 
-export type NotificationType = 'card_view' | 'card_share' | 'subscription' | 'system' | 'lead' | 'analytics';
+export type NotificationType =
+  | 'card_view'
+  | 'card_share'
+  | 'subscription_activated'
+  | 'payment_successful'
+  | 'payment_failed'
+  | 'renewal_reminder'
+  | 'subscription_expired'
+  | 'plan_upgraded'
+  | 'plan_downgraded'
+  | 'refund_completed'
+  | 'system';
 
 export interface NotificationSettings {
   pushEnabled: boolean;

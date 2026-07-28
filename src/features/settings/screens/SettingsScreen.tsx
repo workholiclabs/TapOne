@@ -13,9 +13,24 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 import { useAuth } from '../../../core/hooks/useAuth';
+import type { RootStackNavProp } from '../../../core/navigation/types';
+
+interface SettingsItem {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  onPress?: () => void;
+  toggle?: boolean;
+  value?: boolean;
+  onToggle?: (value: boolean) => void;
+}
+
+interface SettingsSection {
+  title: string;
+  items: SettingsItem[];
+}
 
 interface SettingsScreenProps {
-  navigation: any;
+  navigation: RootStackNavProp<'Settings'>;
 }
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) => {
@@ -23,7 +38,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
   const [pushNotifications, setPushNotifications] = useState(true);
   const [emailUpdates, setEmailUpdates] = useState(false);
 
-  const settingsSections = [
+  const settingsSections: SettingsSection[] = [
     {
       title: 'Account',
       items: [
@@ -40,7 +55,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
         {
           icon: 'card-outline',
           label: 'Subscription',
-          onPress: () => Alert.alert('Subscription', 'You are on the Free plan. Upgrade to Pro for unlimited cards.'),
+          onPress: () => navigation.navigate('Subscription'),
         },
       ],
     },
@@ -147,7 +162,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
           <View key={sectionIndex} style={styles.section}>
             <Text style={styles.sectionTitle}>{section.title}</Text>
             <View style={styles.sectionCard}>
-              {section.items.map((item: any, itemIndex) => (
+              {section.items.map((item: SettingsItem, itemIndex) => (
                 <TouchableOpacity
                   key={itemIndex}
                   style={[

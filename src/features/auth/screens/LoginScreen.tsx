@@ -14,15 +14,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../../theme/colors';
 import { useAuth } from '../../../core/hooks/useAuth';
-import { firebaseAuth } from '../../../services/firebase/auth';
 import { useResponsive } from '../../../core/hooks/useResponsive';
 import { AppInput } from '../../../components/ui/AppInput';
 import { AppButton } from '../../../components/ui/AppButton';
 import { loginSchema } from '../../../utils/validators';
 import { Alert } from "react-native";
+import type { AuthNavProp } from '../../../core/navigation/types';
 
 interface LoginScreenProps {
-  navigation: any;
+  navigation: AuthNavProp<'Login'>;
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
@@ -32,7 +32,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const { signIn } = useAuth();
+  const { signIn, signInWithGoogle } = useAuth();
   const [googleLoading, setGoogleLoading] = useState(false);
 
   const validateForm = (): boolean => {
@@ -52,13 +52,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   };
 
   const handleLogin = async () => {
-    console.count("LOGIN BUTTON PRESSED");
     if (!validateForm()) return;
     setLoading(true);
     try {
       await signIn(email, password);
-    } catch (error: any) {
-      switch (error.code) {
+    } catch (error: unknown) {
+      const code = (error as { code?: string })?.code;
+      switch (code) {
         case "auth/invalid-credential":
           Alert.alert(
             "Login Failed",
@@ -104,9 +104,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
     try {
-      await firebaseAuth.signInWithGoogle();
-    } catch (error: any) {
-      setErrors({ email: error.message || 'Google sign-in failed' });
+      await signInWithGoogle();
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Google sign-in failed';
+      setErrors({ email: message });
     } finally {
       setGoogleLoading(false);
     }

@@ -1,11 +1,11 @@
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
-import { auth, ensureFirebase } from '../services/firebase/config';
+import { ensureFirebase, getAuthInstance } from '../services/firebase/config';
 
 WebBrowser.maybeCompleteAuthSession();
 
-const GOOGLE_WEB_CLIENT_ID = '293477901227-8rha4gubfkpth3ifi3imbhb38jhb8ckg.apps.googleusercontent.com';
+const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
 
 export async function signInWithGoogle(): Promise<{
   id: string;
@@ -14,6 +14,13 @@ export async function signInWithGoogle(): Promise<{
   photoURL: string | null;
 } | null> {
   try {
+    if (!GOOGLE_WEB_CLIENT_ID) {
+      if (__DEV__) {
+        console.warn('[GoogleAuth] EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID not set');
+      }
+      return null;
+    }
+
     const redirectUri = AuthSession.makeRedirectUri({
       scheme: 'tapone',
       path: 'redirect',
@@ -40,10 +47,10 @@ export async function signInWithGoogle(): Promise<{
     if (!id_token) return null;
 
     const enabled = await ensureFirebase();
-    if (!enabled || !auth) return null;
+    if (!enabled) return null;
 
     const credential = GoogleAuthProvider.credential(id_token);
-    const userCredential = await signInWithCredential(auth, credential);
+    const userCredential = await signInWithCredential(getAuthInstance(), credential);
 
     return {
       id: userCredential.user.uid,
@@ -51,8 +58,11 @@ export async function signInWithGoogle(): Promise<{
       displayName: userCredential.user.displayName || '',
       photoURL: userCredential.user.photoURL,
     };
-  } catch (error: any) {
-    console.warn('[GoogleAuth] Sign-in failed:', error.message);
+  } catch (error: unknown) {
+    if (__DEV__) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      console.warn('[GoogleAuth] Sign-in failed:', message);
+    }
     return null;
   }
 }

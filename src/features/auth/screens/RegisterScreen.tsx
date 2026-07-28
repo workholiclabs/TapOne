@@ -17,9 +17,10 @@ import { useResponsive } from '../../../core/hooks/useResponsive';
 import { AppInput } from '../../../components/ui/AppInput';
 import { AppButton } from '../../../components/ui/AppButton';
 import { registerSchema } from '../../../utils/validators';
+import type { AuthNavProp } from '../../../core/navigation/types';
 
 interface RegisterScreenProps {
-  navigation: any;
+  navigation: AuthNavProp<'Register'>;
 }
 
 type PasswordStrength = 'weak' | 'medium' | 'strong';
@@ -69,15 +70,10 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
       confirmPassword,
     });
 
-    console.log(result);
-
     if (!result.success) {
-      console.log(result.error.flatten());
-
       const fieldErrors: Record<string, string | undefined> = {};
 
       result.error.issues.forEach((issue) => {
-        console.log(issue.path[0], issue.message);
         fieldErrors[issue.path[0] as string] = issue.message;
       });
 
@@ -86,7 +82,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
     }
 
     if (!agreedToTerms) {
-      console.log("Terms not checked");
       setErrors({ terms: "You must agree to the Terms & Privacy Policy" });
       return false;
     }
@@ -95,25 +90,16 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
   };
 
   const handleRegister = async () => {
-    console.log("REGISTER CLICKED");
-
     if (!validateForm()) {
-      console.log("Validation Failed");
       return;
     }
-
-    console.log("Validation Passed");
 
     setLoading(true);
 
     try {
-      console.log("Before signUp");
-
       await signUp(email, password, displayName);
-
-      console.log("After signUp");
     } catch (e) {
-      console.log("REGISTER ERROR", e);
+      // Error handled by useAuth hook
     } finally {
       setLoading(false);
     }

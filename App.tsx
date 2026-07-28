@@ -4,6 +4,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Font from 'expo-font';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
+import { Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
 import { AppProviders } from './src/core/providers';
 import { AppNavigator } from './src/core/navigation';
 import { printDiagnostics } from './src/services/firebase/config';
@@ -17,15 +24,18 @@ export default function App() {
     async function prepare() {
       try {
         await Font.loadAsync({
-          '700': require('./assets/fonts/700.ttf'),
-          'Poppins-SemiBold': require('./assets/fonts/Poppins-SemiBold.ttf'),
-          'Inter-Medium': require('./assets/fonts/Inter-Medium.ttf'),
-          'Inter-Regular': require('./assets/fonts/Inter-Regular.ttf'),
-          'Inter-SemiBold': require('./assets/fonts/Inter-SemiBold.ttf'),
+          'Inter-Regular': Inter_400Regular,
+          'Inter-Medium': Inter_500Medium,
+          'Inter-SemiBold': Inter_600SemiBold,
+          'Inter-Bold': Inter_700Bold,
+          'Poppins-SemiBold': Poppins_600SemiBold,
+          'Poppins-Bold': Poppins_700Bold,
         });
         await printDiagnostics();
       } catch (e) {
-        console.warn('Font loading failed:', e);
+        if (__DEV__) {
+          console.warn('Font loading failed:', e);
+        }
       } finally {
         setAppReady(true);
       }

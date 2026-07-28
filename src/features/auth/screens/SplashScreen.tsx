@@ -12,11 +12,12 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../../theme/colors';
 import { useResponsive } from '../../../core/hooks/useResponsive';
+import type { RootStackNavProp } from '../../../core/navigation/types';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface SplashScreenProps {
-  navigation: any;
+  navigation: RootStackNavProp<'Splash'>;
 }
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {

@@ -1,9 +1,10 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import type { RootStackNavProp } from '../../../core/navigation/types';
 
 interface Props {
-  navigation: any;
+  navigation: RootStackNavProp<'EditCard'>;
 }
 
 export const EditCardHeader: React.FC<Props> = ({ navigation }) => {

@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../theme/colors';
+import type { BottomTabNavProp } from './types';
 
 import { HomeScreen } from '../../features/home/screens/HomeScreen';
 import { MyCardsScreen } from '../../features/cards/screens/MyCardsScreen';
@@ -12,7 +13,7 @@ import { ProfileScreen } from '../../features/profile/screens/ProfileScreen';
 
 const Tab = createBottomTabNavigator();
 
-const CreateScreen = ({ navigation }: any) => {
+const CreateScreen = ({ navigation }: { navigation: BottomTabNavProp<'Create'> }) => {
   const hasNavigated = useRef(false);
 
   useEffect(() => {
@@ -75,7 +76,7 @@ export const BottomTabNavigator: React.FC = () => {
               const iconName = focused ? (tab.focusedIcon || tab.icon) : tab.icon;
               return (
                 <Ionicons
-                  name={iconName as any}
+                  name={iconName as React.ComponentProps<typeof Ionicons>['name']}
                   size={22}
                   color={color}
                 />

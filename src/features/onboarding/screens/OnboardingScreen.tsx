@@ -7,20 +7,29 @@ import {
   Dimensions,
   Animated,
   TouchableOpacity,
+  ViewToken,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../../theme/colors';
 import { useResponsive } from '../../../core/hooks/useResponsive';
+import type { AuthNavProp } from '../../../core/navigation/types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface OnboardingScreenProps {
-  navigation: any;
+  navigation: AuthNavProp<'Onboarding'>;
 }
 
-const slides = [
+interface Slide {
+  id: string;
+  title: string;
+  description: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+}
+
+const slides: Slide[] = [
   {
     id: '1',
     title: 'Create Your\nDigital Card',
@@ -59,9 +68,9 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }
     navigation.replace('Login');
   };
 
-  const onViewableItemsChanged = useRef(({ viewableItems }: any) => {
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken<Slide>[] }) => {
     if (viewableItems.length > 0) {
-      setCurrentIndex(viewableItems[0].index);
+      setCurrentIndex(viewableItems[0].index ?? 0);
     }
   }).current;
 

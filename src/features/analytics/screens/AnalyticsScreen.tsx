@@ -6,25 +6,29 @@ import {
   ScrollView,
   TouchableOpacity,
   Dimensions,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../../theme/colors';
-import {
-  dummyAnalyticsSummary,
-  dummyChartData,
-  dummyViewerDemographics,
-} from '../../../data/analytics';
+import { useAuth } from '../../../core/hooks/useAuth';
+import { useAnalyticsSummary, useChartData, useViewerDemographics } from '../../../core/hooks/useAnalytics';
 import { formatNumber } from '../../../utils/formatters';
+import type { RootStackNavProp } from '../../../core/navigation/types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface AnalyticsScreenProps {
-  navigation: any;
+  navigation: RootStackNavProp<'Main'>;
 }
 
-const periods = ['7 Days', '30 Days', '90 Days', 'All Time'];
+const periods = [
+  { label: '7 Days', value: '7d' as const },
+  { label: '30 Days', value: '30d' as const },
+  { label: '90 Days', value: '90d' as const },
+  { label: 'All Time', value: '1y' as const },
+];
 
 const locationFlags: Record<string, string> = {
   'United States': '\uD83C\uDDFA\uD83C\uDDF8',
@@ -36,53 +40,53 @@ const locationFlags: Record<string, string> = {
   Other: '\uD83C\uDF10',
 };
 
-const recentActivity = [
-  { id: '1', icon: 'eye-outline', name: 'Sarah K.', action: 'Viewed your card', time: '2 min ago', color: colors.primary },
-  { id: '2', icon: 'bookmark-outline', name: 'Mike R.', action: 'Saved your contact', time: '15 min ago', color: colors.success },
-  { id: '3', icon: 'share-outline', name: 'Lisa T.', action: 'Shared your card', time: '1 hr ago', color: '#6366F1' },
-  { id: '4', icon: 'eye-outline', name: 'James B.', action: 'Viewed your card', time: '2 hrs ago', color: colors.primary },
-  { id: '5', icon: 'people-outline', name: 'Anna W.', action: 'Visited from LinkedIn', time: '3 hrs ago', color: '#0A66C2' },
-];
-
 export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({ navigation }) => {
-  const [selectedPeriod, setSelectedPeriod] = useState('30 Days');
+  const { user } = useAuth();
+  const [selectedPeriod, setSelectedPeriod] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
+
+  const { data: summary, isLoading: summaryLoading } = useAnalyticsSummary(user?.uid, selectedPeriod);
+  const { data: chartDataRaw, isLoading: chartLoading } = useChartData(user?.uid, selectedPeriod);
+  const { data: demographics, isLoading: demographicsLoading } = useViewerDemographics(user?.uid);
 
   const chartData = useMemo(() => {
-    const last7 = dummyChartData.slice(-7);
-    return last7.map((d) => ({
+    if (!chartDataRaw) return [];
+    const sliced = selectedPeriod === '7d' ? chartDataRaw.slice(-7) : chartDataRaw.slice(-30);
+    return sliced.map((d) => ({
       day: new Date(d.date).toLocaleDateString('en', { weekday: 'short' }),
       views: d.views,
     }));
-  }, [selectedPeriod]);
+  }, [chartDataRaw, selectedPeriod]);
 
-  const maxViews = useMemo(() => Math.max(...chartData.map((d) => d.views)), [chartData]);
+  const maxViews = useMemo(() => Math.max(...chartData.map((d) => d.views), 1), [chartData]);
 
   const stats = [
     {
       label: 'Views',
-      value: formatNumber(dummyAnalyticsSummary.totalViews),
-      trend: dummyAnalyticsSummary.viewsTrend,
+      value: formatNumber(summary?.totalViews ?? 0),
+      trend: summary?.viewsTrend ?? 0,
       icon: 'eye-outline',
     },
     {
       label: 'Visitors',
-      value: formatNumber(dummyAnalyticsSummary.totalScans),
-      trend: dummyAnalyticsSummary.scansTrend,
+      value: formatNumber(summary?.totalScans ?? 0),
+      trend: summary?.scansTrend ?? 0,
       icon: 'people-outline',
     },
     {
       label: 'Saves',
-      value: formatNumber(dummyAnalyticsSummary.totalSaves),
-      trend: dummyAnalyticsSummary.savesTrend,
+      value: formatNumber(summary?.totalSaves ?? 0),
+      trend: summary?.savesTrend ?? 0,
       icon: 'bookmark-outline',
     },
     {
       label: 'Shares',
-      value: formatNumber(dummyAnalyticsSummary.totalShares),
-      trend: dummyAnalyticsSummary.sharesTrend,
+      value: formatNumber(summary?.totalShares ?? 0),
+      trend: summary?.sharesTrend ?? 0,
       icon: 'share-outline',
     },
   ];
+
+  const isLoading = summaryLoading || chartLoading || demographicsLoading;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -97,101 +101,96 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({ navigation }) 
         >
           {periods.map((period) => (
             <TouchableOpacity
-              key={period}
-              style={[styles.periodPill, selectedPeriod === period && styles.periodPillActive]}
-              onPress={() => setSelectedPeriod(period)}
+              key={period.value}
+              style={[styles.periodPill, selectedPeriod === period.value && styles.periodPillActive]}
+              onPress={() => setSelectedPeriod(period.value)}
             >
-              <Text style={[styles.periodText, selectedPeriod === period && styles.periodTextActive]}>
-                {period}
+              <Text style={[styles.periodText, selectedPeriod === period.value && styles.periodTextActive]}>
+                {period.label}
               </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
 
-        <View style={styles.statsGrid}>
-          {stats.map((stat, index) => (
-            <View key={index} style={styles.statCard}>
-              <View style={styles.statIconWrap}>
-                <Ionicons name={stat.icon as any} size={20} color={colors.primary} />
-              </View>
-              <Text style={styles.statValue}>{stat.value}</Text>
-              <Text style={styles.statLabel}>{stat.label}</Text>
-              <View style={styles.trendRow}>
-                <Ionicons
-                  name={stat.trend >= 0 ? 'trending-up' : 'trending-down'}
-                  size={14}
-                  color={stat.trend >= 0 ? colors.success : colors.error}
-                />
-                <Text
-                  style={[
-                    styles.trendText,
-                    { color: stat.trend >= 0 ? colors.success : colors.error },
-                  ]}
-                >
-                  {stat.trend >= 0 ? '+' : ''}
-                  {stat.trend.toFixed(1)}%
-                </Text>
-              </View>
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.chartCard}>
-          <View style={styles.chartHeader}>
-            <Text style={styles.sectionTitle}>Views Over Time</Text>
-            <Text style={styles.chartPeriod}>{selectedPeriod}</Text>
+        {isLoading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={colors.primary} />
           </View>
-          <View style={styles.chart}>
-            {chartData.map((data, index) => (
-              <View key={index} style={styles.chartBar}>
-                <View style={styles.barContainer}>
-                  <LinearGradient
-                    colors={['#632CCE', '#A78BFA']}
-                    start={{ x: 0, y: 1 }}
-                    end={{ x: 0, y: 0 }}
-                    style={[
-                      styles.bar,
-                      { height: `${(data.views / maxViews) * 100}%` },
-                    ]}
-                  />
+        ) : (
+          <>
+            <View style={styles.statsGrid}>
+              {stats.map((stat, index) => (
+                <View key={index} style={styles.statCard}>
+                  <View style={styles.statIconWrap}>
+                    <Ionicons name={stat.icon as any} size={20} color={colors.primary} />
+                  </View>
+                  <Text style={styles.statValue}>{stat.value}</Text>
+                  <Text style={styles.statLabel}>{stat.label}</Text>
+                  <View style={styles.trendRow}>
+                    <Ionicons
+                      name={stat.trend >= 0 ? 'trending-up' : 'trending-down'}
+                      size={14}
+                      color={stat.trend >= 0 ? colors.success : colors.error}
+                    />
+                    <Text
+                      style={[
+                        styles.trendText,
+                        { color: stat.trend >= 0 ? colors.success : colors.error },
+                      ]}
+                    >
+                      {stat.trend >= 0 ? '+' : ''}
+                      {stat.trend.toFixed(1)}%
+                    </Text>
+                  </View>
                 </View>
-                <Text style={styles.barLabel}>{data.day}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
+              ))}
+            </View>
 
-        <View style={styles.locationsCard}>
-          <Text style={styles.sectionTitle}>Top Locations</Text>
-          {dummyViewerDemographics.slice(0, 5).map((loc, index) => (
-            <View key={index} style={styles.locationRow}>
-              <Text style={styles.locationFlag}>{locationFlags[loc.location] || '\uD83C\uDF10'}</Text>
-              <View style={styles.locationInfo}>
-                <Text style={styles.locationName}>{loc.location}</Text>
-                <Text style={styles.locationCount}>{formatNumber(loc.count)} views</Text>
+            <View style={styles.chartCard}>
+              <View style={styles.chartHeader}>
+                <Text style={styles.sectionTitle}>Views Over Time</Text>
+                <Text style={styles.chartPeriod}>{periods.find((p) => p.value === selectedPeriod)?.label}</Text>
               </View>
-              <View style={styles.locationBarWrap}>
-                <View style={[styles.locationBar, { width: `${loc.percentage}%` }]} />
+              <View style={styles.chart}>
+                {chartData.map((data, index) => (
+                  <View key={index} style={styles.chartBar}>
+                    <View style={styles.barContainer}>
+                      <LinearGradient
+                        colors={['#632CCE', '#A78BFA']}
+                        start={{ x: 0, y: 1 }}
+                        end={{ x: 0, y: 0 }}
+                        style={[
+                          styles.bar,
+                          { height: `${(data.views / maxViews) * 100}%` },
+                        ]}
+                      />
+                    </View>
+                    <Text style={styles.barLabel}>{data.day}</Text>
+                  </View>
+                ))}
               </View>
             </View>
-          ))}
-        </View>
 
-        <View style={styles.activityCard}>
-          <Text style={styles.sectionTitle}>Recent Activity</Text>
-          {recentActivity.map((item) => (
-            <View key={item.id} style={styles.activityRow}>
-              <View style={[styles.activityIcon, { backgroundColor: `${item.color}18` }]}>
-                <Ionicons name={item.icon as any} size={18} color={item.color} />
-              </View>
-              <View style={styles.activityInfo}>
-                <Text style={styles.activityName}>{item.name}</Text>
-                <Text style={styles.activityAction}>{item.action}</Text>
-              </View>
-              <Text style={styles.activityTime}>{item.time}</Text>
+            <View style={styles.locationsCard}>
+              <Text style={styles.sectionTitle}>Top Locations</Text>
+              {(demographics ?? []).slice(0, 5).map((loc, index) => (
+                <View key={index} style={styles.locationRow}>
+                  <Text style={styles.locationFlag}>{locationFlags[loc.location] || '\uD83C\uDF10'}</Text>
+                  <View style={styles.locationInfo}>
+                    <Text style={styles.locationName}>{loc.location}</Text>
+                    <Text style={styles.locationCount}>{formatNumber(loc.count)} views</Text>
+                  </View>
+                  <View style={styles.locationBarWrap}>
+                    <View style={[styles.locationBar, { width: `${loc.percentage}%` }]} />
+                  </View>
+                </View>
+              ))}
+              {(!demographics || demographics.length === 0) && (
+                <Text style={styles.emptyText}>No data available yet</Text>
+              )}
             </View>
-          ))}
-        </View>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -419,5 +418,18 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-Regular',
     fontSize: 12,
     color: colors.textMuted,
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+  },
+  emptyText: {
+    fontFamily: 'Inter-Regular',
+    fontSize: 14,
+    color: colors.textMuted,
+    textAlign: 'center',
+    paddingVertical: 12,
   },
 });

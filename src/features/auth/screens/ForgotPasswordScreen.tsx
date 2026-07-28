@@ -17,9 +17,10 @@ import { useResponsive } from '../../../core/hooks/useResponsive';
 import { AppInput } from '../../../components/ui/AppInput';
 import { AppButton } from '../../../components/ui/AppButton';
 import { resetPasswordSchema } from '../../../utils/validators';
+import type { AuthNavProp } from '../../../core/navigation/types';
 
 interface ForgotPasswordScreenProps {
-  navigation: any;
+  navigation: AuthNavProp<'ForgotPassword'>;
 }
 
 export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ navigation }) => {
@@ -50,8 +51,9 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ navi
     try {
       await resetPassword(email);
       setSent(true);
-    } catch (error: any) {
-      setErrors({ email: error.message || 'Failed to send reset link' });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to send reset link';
+      setErrors({ email: message });
     } finally {
       setLoading(false);
     }

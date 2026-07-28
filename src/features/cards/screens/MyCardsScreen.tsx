@@ -15,21 +15,19 @@ import { colors } from '../../../theme/colors';
 import { useCards } from '../../../core/hooks/useCards';
 import { Card } from '../../../types/card';
 import { AppHeader } from '../../../components/ui/AppHeader';
+import type { BottomTabNavProp } from '../../../core/navigation/types';
 
 interface MyCardsScreenProps {
-  navigation: any;
+  navigation: BottomTabNavProp<'Cards'>;
 }
 
 type TabType = 'all' | 'archived';
 
 export const MyCardsScreen: React.FC<MyCardsScreenProps> = ({ navigation }) => {
-  const { cards, isLoading } = useCards();
+  const { cards, archivedCards, isLoading, refreshCards, duplicateCard } = useCards();
   const [activeTab, setActiveTab] = useState<TabType>('all');
 
-  const filteredCards = (cards || []).filter((card) => {
-    if (activeTab === 'archived') return !card.isActive;
-    return card.isActive;
-  });
+  const displayCards = activeTab === 'archived' ? archivedCards : cards;
 
   const renderCard = ({ item }: { item: Card }) => {
     const cardColor = item.settings?.theme?.primaryColor || colors.primary;
@@ -64,10 +62,12 @@ export const MyCardsScreen: React.FC<MyCardsScreenProps> = ({ navigation }) => {
             <TouchableOpacity
               style={styles.moreButton}
               activeOpacity={0.7}
-              onPress={() => {
+              onPress={(e) => {
+                e.stopPropagation();
                 Alert.alert('Card Options', 'Choose an action', [
                   { text: 'Edit', onPress: () => navigation.navigate('EditCard', { cardId: item.id }) },
                   { text: 'Share', onPress: () => navigation.navigate('ShareCard', { cardId: item.id }) },
+                  { text: 'Duplicate', onPress: () => duplicateCard(item) },
                   { text: 'Cancel', style: 'cancel' },
                 ]);
               }}
@@ -144,12 +144,14 @@ export const MyCardsScreen: React.FC<MyCardsScreenProps> = ({ navigation }) => {
       </View>
 
       <FlatList
-        data={filteredCards}
+        data={displayCards}
         renderItem={renderCard}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={renderEmpty}
+        onRefresh={refreshCards}
+        refreshing={isLoading}
       />
 
       <TouchableOpacity

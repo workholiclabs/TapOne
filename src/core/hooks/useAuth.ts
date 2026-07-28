@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { User } from '../../types/user';
 import { firebaseAuth } from '../../services/firebase/auth';
@@ -22,8 +22,9 @@ export const useAuth = () => {
       setUser(newUser);
       await appStorage.setObject(StorageKeys.USER_DATA, newUser);
       return newUser;
-    } catch (err: any) {
-      setError(err.message || 'Sign up failed');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Sign up failed';
+      setError(message);
       throw err;
     } finally {
       setLoading(false);
@@ -48,8 +49,46 @@ export const useAuth = () => {
       setUser(userData);
       await appStorage.setObject(StorageKeys.USER_DATA, userData);
       return userData;
-    } catch (err: any) {
-      setError(err.message || 'Sign in failed');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Sign in failed';
+      setError(message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, [setUser, setLoading]);
+
+  const signInWithGoogle = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const userData = await firebaseAuth.signInWithGoogle();
+
+      if (userData) {
+        try {
+          const existingUser = await firebaseFirestore.getDocument<User>('users', userData.uid);
+          if (existingUser) {
+            const mergedUser = {
+              ...existingUser,
+              displayName: userData.displayName || existingUser.displayName,
+              photoURL: userData.photoURL || existingUser.photoURL,
+              updatedAt: new Date().toISOString(),
+            };
+            setUser(mergedUser);
+            await appStorage.setObject(StorageKeys.USER_DATA, mergedUser);
+            return mergedUser;
+          } else {
+            await firebaseFirestore.setDocument('users', userData.uid, userData);
+          }
+        } catch {}
+      }
+
+      setUser(userData);
+      await appStorage.setObject(StorageKeys.USER_DATA, userData);
+      return userData;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Google sign-in failed';
+      setError(message);
       throw err;
     } finally {
       setLoading(false);
@@ -62,8 +101,9 @@ export const useAuth = () => {
       logout();
       await appStorage.delete(StorageKeys.USER_DATA);
       await appStorage.delete(StorageKeys.AUTH_TOKEN);
-    } catch (err: any) {
-      setError(err.message || 'Sign out failed');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Sign out failed';
+      setError(message);
     }
   }, [logout]);
 
@@ -71,8 +111,9 @@ export const useAuth = () => {
     try {
       setError(null);
       await firebaseAuth.resetPassword(email);
-    } catch (err: any) {
-      setError(err.message || 'Password reset failed');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Password reset failed';
+      setError(message);
       throw err;
     }
   }, []);
@@ -94,21 +135,14 @@ export const useAuth = () => {
         setUser(updatedUser);
         await appStorage.setObject(StorageKeys.USER_DATA, updatedUser);
       }
-    } catch (err: any) {
-      setError(err.message || 'Profile update failed');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Profile update failed';
+      setError(message);
       throw err;
     } finally {
       setLoading(false);
     }
   }, [user, setUser, setLoading]);
-
-  useEffect(() => {
-    appStorage.getObject<User>(StorageKeys.USER_DATA).then((storedUser) => {
-      if (storedUser && !user) {
-        setUser(storedUser);
-      }
-    });
-  }, []);
 
   return {
     user,
@@ -117,6 +151,7 @@ export const useAuth = () => {
     error,
     signUp,
     signIn,
+    signInWithGoogle,
     signOut,
     resetPassword,
     updateProfile,

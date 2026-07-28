@@ -1,6 +1,7 @@
 import { appStorage, StorageKeys } from '../../utils/storage';
 import { User } from '../../types';
 import { ensureFirebase, getFirebaseEnabled } from './config';
+import type { User as FirebaseUser } from 'firebase/auth';
 
 async function getMockUser(): Promise<User | null> {
   const stored = await appStorage.getObject<User>(StorageKeys.USER_DATA);
@@ -15,7 +16,7 @@ async function setMockUser(user: User | null): Promise<void> {
   }
 }
 
-function firebaseUserToUser(firebaseUser: any): User {
+function firebaseUserToUser(firebaseUser: FirebaseUser): User {
   const now = new Date().toISOString();
   return {
     uid: firebaseUser.uid,
@@ -23,7 +24,7 @@ function firebaseUserToUser(firebaseUser: any): User {
     displayName: firebaseUser.displayName,
     photoURL: firebaseUser.photoURL,
     phoneNumber: firebaseUser.phoneNumber,
-    createdAt: now,
+    createdAt: firebaseUser.metadata?.creationTime || now,
     updatedAt: now,
     onboardingCompleted: false,
   };
@@ -43,12 +44,11 @@ export const firebaseAuth = {
 
   const { createUserWithEmailAndPassword, updateProfile: fbUpdateProfile } =
     await import("firebase/auth");
-  const { doc, setDoc } = await import("firebase/firestore");
   const config = await import("./config");
 
   try {
     const userCredential = await createUserWithEmailAndPassword(
-      config.auth,
+      config.getAuthInstance(),
       email.trim().toLowerCase(),
       password
     );
@@ -59,14 +59,8 @@ export const firebaseAuth = {
 
     const user = firebaseUserToUser(userCredential.user);
 
-    await setDoc(doc(config.db, "users", user.uid), {
-      ...user,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
-
     return user;
-  } catch (error: any) {
+  } catch (error: unknown) {
     throw error;
   }
 },
@@ -84,44 +78,45 @@ signIn: async (email: string, password: string): Promise<User> => {
 
   try {
     const userCredential = await signInWithEmailAndPassword(
-      config.auth,
+      config.getAuthInstance(),
       email.trim().toLowerCase(),
       password
     );
 
     return firebaseUserToUser(userCredential.user);
-  } catch (error: any) {
-    switch (error.code) {
+  } catch (error: unknown) {
+    const code = (error as { code?: string })?.code;
+    switch (code) {
       case "auth/invalid-credential":
-        throw new Error("Invalid email or password.");
+        throw Object.assign(new Error("Invalid email or password."), { code });
 
       case "auth/user-disabled":
-        throw new Error("Your account has been disabled.");
+        throw Object.assign(new Error("Your account has been disabled."), { code });
 
       case "auth/too-many-requests":
-        throw new Error(
-          "Too many failed attempts. Please wait a few minutes and try again."
+        throw Object.assign(
+          new Error("Too many failed attempts. Please wait a few minutes and try again."),
+          { code }
         );
 
       case "auth/network-request-failed":
-        throw new Error(
-          "No internet connection. Please check your internet."
+        throw Object.assign(
+          new Error("No internet connection. Please check your internet."),
+          { code }
         );
 
       default:
-        throw new Error("Unable to sign in. Please try again.");
+        throw Object.assign(new Error("Unable to sign in. Please try again."), { code });
     }
   }
 },
 
   signInWithGoogle: async (): Promise<User> => {
-const enabled = await ensureFirebase();
+    const enabled = await ensureFirebase();
 
-
-
-if (!enabled) {
-  throw new Error("Firebase is not configured.");
-}
+    if (!enabled) {
+      throw new Error("Firebase is not configured.");
+    }
 
     const { signInWithGoogle: googleSignIn } = await import('../../utils/googleAuth');
     const result = await googleSignIn();
@@ -152,7 +147,7 @@ if (!enabled) {
 
     const { signOut: fbSignOut } = await import('firebase/auth');
     const config = await import('./config');
-    await fbSignOut(config.auth);
+    await fbSignOut(config.getAuthInstance());
   },
 
   resetPassword: async (email: string): Promise<void> => {
@@ -161,7 +156,7 @@ if (!enabled) {
 
     const { sendPasswordResetEmail } = await import('firebase/auth');
     const config = await import('./config');
-    await sendPasswordResetEmail(config.auth, email);
+    await sendPasswordResetEmail(config.getAuthInstance(), email);
   },
 
   updateProfile: async (updates: {
@@ -182,8 +177,9 @@ if (!enabled) {
 
     const { updateProfile: fbUpdateProfile } = await import('firebase/auth');
     const config = await import('./config');
-    if (config.auth.currentUser) {
-      await fbUpdateProfile(config.auth.currentUser, updates);
+    const currentUser = config.getAuthInstance().currentUser;
+    if (currentUser) {
+      await fbUpdateProfile(currentUser, updates);
     }
   },
 
@@ -191,28 +187,27 @@ if (!enabled) {
     let unsubscribe: (() => void) | null = null;
     let cancelled = false;
 
-    getMockUser().then((mockUser) => {
-      if (!cancelled) {
-        callback(mockUser);
-      }
-    });
-
     ensureFirebase().then((enabled) => {
-      if (enabled && !cancelled) {
-        import('firebase/auth').then(({ onAuthStateChanged: fbOnAuthStateChanged }) => {
-          import('./config').then((config) => {
-            if (!cancelled) {
-              unsubscribe = fbOnAuthStateChanged(config.auth, (firebaseUser: any) => {
-                if (firebaseUser) {
-                  callback(firebaseUserToUser(firebaseUser));
-                } else {
-                  callback(null);
-                }
-              });
-            }
-          });
-        });
+      if (cancelled) return;
+
+      if (!enabled) {
+        callback(null);
+        return;
       }
+
+      import('firebase/auth').then(({ onAuthStateChanged: fbOnAuthStateChanged }) => {
+        import('./config').then((config) => {
+          if (!cancelled) {
+            unsubscribe = fbOnAuthStateChanged(config.getAuthInstance(), (firebaseUser) => {
+              if (firebaseUser) {
+                callback(firebaseUserToUser(firebaseUser));
+              } else {
+                callback(null);
+              }
+            });
+          }
+        });
+      });
     });
 
     return () => {

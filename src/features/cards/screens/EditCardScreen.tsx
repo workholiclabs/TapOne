@@ -22,12 +22,16 @@ import { useCards } from '../../../core/hooks/useCards';
 import { ConfirmModal } from '../../../components/modals/ConfirmModal';
 import { linkTypes } from '../../../constants/linkTypes';
 import { socialPlatforms } from '../../../constants/socialPlatforms';
+import { uploadCardImage, deleteCardImage } from '../../../services/cardService';
+import { validateNewCard } from '../../../services/cardValidation';
+
+import type { RootStackNavProp, RootStackRouteProp } from '../../../core/navigation/types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface EditCardScreenProps {
-  navigation: any;
-  route: any;
+  navigation: RootStackNavProp<'EditCard'>;
+  route: RootStackRouteProp<'EditCard'>;
 }
 
 const tabs = ['Info', 'Design', 'Links', 'Social', 'More'] as const;
@@ -70,9 +74,10 @@ export const EditCardScreen: React.FC<EditCardScreenProps> = ({
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [bgImage, setBgImage] = useState<string | null>(null);
   const [avatarImage, setAvatarImage] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   const builder = useCardBuilder();
-  const { cards, createCard, updateCard, deleteCard, toggleCardStatus, isCreating, isUpdating, isDeleting } = useCards();
+  const { cards, createCard, updateCard, deleteCard, duplicateCard, archiveCard, isCreating, isUpdating, isDeleting } = useCards();
 
   const existingCard = cards?.find((c) => c.id === cardId);
   const isNew = !cardId;
@@ -106,55 +111,112 @@ export const EditCardScreen: React.FC<EditCardScreenProps> = ({
     }
   }, [cardId]);
 
-  const handleSave = useCallback(() => {
-    if (!builder.isValid()) {
-      Alert.alert('Missing Info', 'Please fill in at least Name, Designation, and Company.');
-      return;
-    }
-
-    const cardData = {
+  const handleSave = useCallback(async () => {
+    const validation = validateNewCard({
       title: builder.name,
-      templateId: builder.templateId,
       profile: {
         name: builder.name,
         jobTitle: builder.designation,
         company: builder.company,
-        bio: builder.bio,
-        avatar: avatarImage,
-        coverImage: bgImage,
         email: builder.email,
         phone: builder.phone,
         website: builder.website,
         location: builder.location,
+        bio: builder.bio,
+        avatar: avatarImage,
+        coverImage: bgImage,
       },
-      settings: {
-        theme: {
-          primaryColor: builder.primaryColor,
-          backgroundColor: colors.white,
-          textColor: builder.textColor,
-          fontFamily: builder.fontFamily,
-          style: builder.cardStyle as any,
-        },
-        showAnalytics: true,
-        enableNFC: builder.enableNFC,
-        enableQR: true,
-        enableLink: true,
-        links: builder.links,
-        socials: builder.socials,
-      },
-    };
+    });
 
-    if (cardId) {
-      updateCard(
-        { cardId, updates: cardData },
-        { onSuccess: () => navigation.goBack() }
-      );
-    } else {
-      createCard(cardData, {
-        onSuccess: () => navigation.goBack(),
-      });
+    if (!validation.isValid) {
+      const messages = validation.errors.map((e) => e.message).join('\n');
+      Alert.alert('Validation Error', messages);
+      return;
     }
-  }, [cardId, builder, bgImage, avatarImage, createCard, updateCard, navigation]);
+
+    setIsUploading(true);
+    let finalAvatar = avatarImage;
+    let finalCover = bgImage;
+
+    try {
+      if (cardId) {
+        if (avatarImage && avatarImage !== existingCard?.profile?.avatar) {
+          finalAvatar = await uploadCardImage(cardId, 'avatar', avatarImage, existingCard?.profile?.avatar);
+        }
+        if (bgImage && bgImage !== existingCard?.profile?.coverImage) {
+          finalCover = await uploadCardImage(cardId, 'cover', bgImage, existingCard?.profile?.coverImage);
+        }
+        if (!avatarImage && existingCard?.profile?.avatar) {
+          await deleteCardImage(cardId, 'avatar').catch(() => {});
+          finalAvatar = null;
+        }
+        if (!bgImage && existingCard?.profile?.coverImage) {
+          await deleteCardImage(cardId, 'cover').catch(() => {});
+          finalCover = null;
+        }
+      }
+
+      const cardData = {
+        title: builder.name,
+        templateId: builder.templateId,
+        profile: {
+          name: builder.name,
+          jobTitle: builder.designation,
+          company: builder.company,
+          bio: builder.bio,
+          avatar: finalAvatar,
+          coverImage: finalCover,
+          email: builder.email,
+          phone: builder.phone,
+          website: builder.website,
+          location: builder.location,
+        },
+        settings: {
+          theme: {
+            primaryColor: builder.primaryColor,
+            backgroundColor: colors.white,
+            textColor: builder.textColor,
+            fontFamily: builder.fontFamily,
+            style: builder.cardStyle as any,
+          },
+          showAnalytics: true,
+          enableNFC: builder.enableNFC,
+          enableQR: true,
+          enableLink: true,
+          links: builder.links,
+          socials: builder.socials,
+        },
+      };
+
+      if (cardId) {
+        updateCard(
+          { cardId, updates: cardData },
+          { onSuccess: () => navigation.goBack() }
+        );
+      } else {
+        createCard(cardData, {
+          onSuccess: async (newCard) => {
+            if (finalAvatar && newCard.id) {
+              const url = await uploadCardImage(newCard.id, 'avatar', finalAvatar);
+              updateCard({ cardId: newCard.id, updates: { profile: { ...cardData.profile, avatar: url } as any } });
+            }
+            if (finalCover && newCard.id) {
+              const url = await uploadCardImage(newCard.id, 'cover', finalCover);
+              updateCard({ cardId: newCard.id, updates: { profile: { ...cardData.profile, coverImage: url } as any } });
+            }
+            navigation.goBack();
+          },
+        });
+      }
+    } catch (error) {
+      if (__DEV__) {
+        console.error('[EditCard] Save failed:', error);
+      }
+      Alert.alert('Error', 'Failed to save card. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
+  }, [cardId, builder, bgImage, avatarImage, existingCard, createCard, updateCard, navigation]);
 
   const handleDelete = useCallback(() => {
     if (cardId) {
@@ -272,9 +334,9 @@ export const EditCardScreen: React.FC<EditCardScreenProps> = ({
           <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{isNew ? 'Create Card' : 'Edit Card'}</Text>
-        <TouchableOpacity onPress={handleSave} activeOpacity={0.7} disabled={isCreating || isUpdating}>
-          <Text style={[styles.saveButtonText, (isCreating || isUpdating) && { opacity: 0.5 }]}>
-            {isCreating || isUpdating ? 'Saving...' : 'Save'}
+        <TouchableOpacity onPress={handleSave} activeOpacity={0.7} disabled={isCreating || isUpdating || isUploading}>
+          <Text style={[styles.saveButtonText, (isCreating || isUpdating || isUploading) && { opacity: 0.5 }]}>
+            {isCreating || isUpdating ? 'Saving...' : isUploading ? 'Uploading...' : 'Save'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -710,8 +772,8 @@ export const EditCardScreen: React.FC<EditCardScreenProps> = ({
                         { text: 'Cancel', style: 'cancel' },
                         {
                           text: 'Archive',
-                          onPress: async () => {
-                            await toggleCardStatus(cardId);
+                          onPress: () => {
+                            archiveCard(cardId);
                             navigation.goBack();
                           },
                         },

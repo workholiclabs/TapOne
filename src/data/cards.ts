@@ -8,6 +8,7 @@ export const dummyCards: Card[] = [
     slug: 'john-doe',
     templateId: 'modern',
     isActive: true,
+    isArchived: false,
     isPublic: true,
     profile: {
       name: 'John Doe',
@@ -72,6 +73,7 @@ export const dummyCards: Card[] = [
     slug: 'jane-smith-design',
     templateId: 'creative',
     isActive: true,
+    isArchived: false,
     isPublic: true,
     profile: {
       name: 'Jane Smith',

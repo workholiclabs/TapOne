@@ -1,0 +1,74 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Helper: check if user is authenticated
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    // Helper: check file type is an image
+    function isImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+
+    // Helper: check file size is under 5MB
+    function isUnder5MB() {
+      return request.resource.size < 5 * 1024 * 1024;
+    }
+
+    // ==========================================
+    // User avatars: users/{userId}/avatar
+    // ==========================================
+    match /users/{userId}/avatar {
+      // Owner can read their own avatar
+      // Public read for card sharing
+      allow read: if true;
+
+      // Only owner can upload/update/delete their avatar
+      allow create, update, delete: if isAuth() && request.auth.uid == userId
+                                    && isImage() && isUnder5MB();
+    }
+
+    // ==========================================
+    // Card cover images: cards/{cardId}/cover
+    // ==========================================
+    match /cards/{cardId}/cover {
+      // Owner can read, public read for shared cards
+      allow read: if true;
+
+      // Only authenticated users can upload (owner check done via Firestore rules)
+      allow create, update, delete: if isAuth() && isImage() && isUnder5MB();
+    }
+
+    // ==========================================
+    // Card avatar images: cards/{cardId}/avatar
+    // ==========================================
+    match /cards/{cardId}/avatar {
+      // Public read for shared cards
+      allow read: if true;
+
+      // Only authenticated users can upload
+      allow create, update, delete: if isAuth() && isImage() && isUnder5MB();
+    }
+
+    // ==========================================
+    // Card background images: cards/{cardId}/background
+    // ==========================================
+    match /cards/{cardId}/background {
+      // Public read for shared cards
+      allow read: if true;
+
+      // Only authenticated users can upload
+      allow create, update, delete: if isAuth() && isImage() && isUnder5MB();
+    }
+
+    // ==========================================
+    // Default: deny all other access
+    // ==========================================
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

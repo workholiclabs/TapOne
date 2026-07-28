@@ -7,6 +7,7 @@ export interface Card {
   slug: string;
   templateId: string;
   isActive: boolean;
+  isArchived: boolean;
   isPublic: boolean;
   profile: CardProfile;
   sections: CardSection[];
